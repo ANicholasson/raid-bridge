@@ -13,6 +13,7 @@ public static class SnapshotSections
 			OptionalSection.LiveArena => "liveArena",
 			OptionalSection.SavedTeams => "savedTeams",
 			OptionalSection.Missions => "missions",
+			OptionalSection.Stages => "stages",
 			_ => throw new ArgumentOutOfRangeException(nameof(section), section, "Not a section a Snapshot may write as null."),
 		};
 }

@@ -11,6 +11,7 @@ using RaidBridge.Game.Missions;
 using RaidBridge.Game.Relics;
 using RaidBridge.Game.Resources;
 using RaidBridge.Game.SavedTeams;
+using RaidBridge.Game.Stages;
 
 namespace RaidBridge.Game.Accounts;
 
@@ -19,8 +20,8 @@ namespace RaidBridge.Game.Accounts;
 /// <c>AppModel.&lt;UserId&gt;k__BackingField</c>, with <c>_userWrapper.User.Id</c> as the fallback (spec #20, #19),
 /// then its level, experience and power in <c>_userWrapper.Account.AccountData</c>, then the Champions, the Artifacts and the room for them, and the Relics, named from the static data in
 /// <c>AppModel.StaticDataManager.StaticData</c>, the Resources, Shards and Items, the Great Hall and its Area Bonuses,
-/// the Faction Guardians, the Classic, Tag and Live Arena, the Missions and the Saved teams, each Guardian and each Champion in an Arena defence team
-/// or a Saved team one of those Champions. The Area Bonuses, the Live Arena, the Saved teams and the Missions are optional sections: one the game's data
+/// the Faction Guardians, the Classic, Tag and Live Arena, the Missions, the Saved teams and the results on the campaign's, dungeons' and Faction Wars' Stages, each Guardian and each Champion in an Arena defence team
+/// or a Saved team one of those Champions. The Area Bonuses, the Live Arena, the Saved teams, the Missions and the Stages are optional sections: one the game's data
 /// refuses is null, with a Problem naming the refusal, and the rest is read as ever (ADR-0006).
 /// It never goes near <c>_userWrapper.Social</c>: its UserSocialData holds emails, real names and birth dates.
 /// </summary>
@@ -60,7 +61,8 @@ internal static class AccountReader
 		var liveArena = Optional(OptionalSection.LiveArena, () => ArenaReader.Live(userWrapper, staticData), problems);
 		var savedTeams = Optional(OptionalSection.SavedTeams, () => SavedTeamReader.Read(userWrapper, staticData, champions), problems);
 		var missions = Optional(OptionalSection.Missions, () => MissionReader.Read(userWrapper, staticData, names), problems);
-		return new(id, level, experience, power, artifacts.Capacity, champions, artifacts.Unworn, relics.Unworn, relics.Unsocketed, resources.Resources, resources.Shards, resources.Items, greatHall.Affinities, areaBonuses, factionGuardians, arena.Classic, arena.Tag, liveArena, missions, savedTeams, problems);
+		var stages = Optional(OptionalSection.Stages, () => StageReader.Read(userWrapper, staticData), problems);
+		return new(id, level, experience, power, artifacts.Capacity, champions, artifacts.Unworn, relics.Unworn, relics.Unsocketed, resources.Resources, resources.Shards, resources.Items, greatHall.Affinities, areaBonuses, factionGuardians, arena.Classic, arena.Tag, liveArena, missions, savedTeams, stages, problems);
 	}
 
 	/// <summary>

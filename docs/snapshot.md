@@ -2,11 +2,11 @@
 
 A Snapshot is everything raid-bridge read from one Account at one moment, as one JSON document. `raid-bridge snapshot` writes one per run, to a new file, and the player uses that file however they choose. This page is the format's reference: a test checks the writer's output against the example below, so the two can't drift apart.
 
-A Snapshot holds the Account, its level, experience and power, the room it has for Artifacts, its Champions with their Base stats, the Artifacts and Relics each Champion wears, the Artifacts and Relics no Champion wears, the Relic stones in no socket, the Account's Resources, Shards and Items, its Great Hall and its Area Bonuses, its Faction Guardians, its Classic, Tag and Live Arena with the Classic Arena's Last attack team, its Saved teams, and its Missions.
+A Snapshot holds the Account, its level, experience and power, the room it has for Artifacts, its Champions with their Base stats, the Artifacts and Relics each Champion wears, the Artifacts and Relics no Champion wears, the Relic stones in no socket, the Account's Resources, Shards and Items, its Great Hall and its Area Bonuses, its Faction Guardians, its Classic, Tag and Live Arena with the Classic Arena's Last attack team, its Saved teams, its Missions, and its results on the Stages of the campaign, the dungeons and Faction Wars.
 
 ## Example
 
-A synthetic Account: id `123456789`, hashed with a salt of the bytes `00 01 02 â€¦ 1f`, captured at 21:40 UTC on 31 October 2026, at level 54 with a made-up power, with three made-up Champions, one each in the roster, the Vault and the Deep Vault, whose Base stats come from made-up base stats and rank multipliers. The first wears three made-up Artifacts and a made-up Relic with a Relic stone in one of its two sockets. Two more Artifacts, boots and a cloak, and a Relic are worn by nobody, against a made-up Artifact capacity of 1500, and another stone is in no socket. The Account holds three Resources, two types of Shard and two Items, has bought levels in the Great Hall of two Affinities and Area Bonuses in two areas, has placed both its Rare Champions in one guardian slot and its Legendary alone in another, and has set all three Champions in its Classic Arena defence team and last attacked there with the same three in another order, its Legendary in its first Tag Arena team and its Rare Champions in its second, leaving its third empty, and is in SilverII in the Live Arena. It has two Saved teams: first an unnamed one for the campaign and dungeons, holding its Rare Champion in the Vault, then one for the Hydra that it named, holding its Rare Champion in the Deep Vault and its Legendary with an empty position between them. It has finished the first group of Arbiter's Missions and is on the second, with one Mission finished, one under way and one not started.
+A synthetic Account: id `123456789`, hashed with a salt of the bytes `00 01 02 â€¦ 1f`, captured at 21:40 UTC on 31 October 2026, at level 54 with a made-up power, with three made-up Champions, one each in the roster, the Vault and the Deep Vault, whose Base stats come from made-up base stats and rank multipliers. The first wears three made-up Artifacts and a made-up Relic with a Relic stone in one of its two sockets. Two more Artifacts, boots and a cloak, and a Relic are worn by nobody, against a made-up Artifact capacity of 1500, and another stone is in no socket. The Account holds three Resources, two types of Shard and two Items, has bought levels in the Great Hall of two Affinities and Area Bonuses in two areas, has placed both its Rare Champions in one guardian slot and its Legendary alone in another, and has set all three Champions in its Classic Arena defence team and last attacked there with the same three in another order, its Legendary in its first Tag Arena team and its Rare Champions in its second, leaving its third empty, and is in SilverII in the Live Arena. It has two Saved teams: first an unnamed one for the campaign and dungeons, holding its Rare Champion in the Vault, then one for the Hydra that it named, holding its Rare Champion in the Deep Vault and its Legendary with an empty position between them. It has finished the first group of Arbiter's Missions and is on the second, with one Mission finished, one under way and one not started. It has results on three Stages: the campaign's last Brutal Stage, won at 3 stars, Dragon's Lair 20, won, and the Banner Lords' crypt 7, tried twice and lost.
 
 ```json
 {
@@ -644,7 +644,48 @@ A synthetic Account: id `123456789`, hashed with a salt of the bytes `00 01 02 â
         ]
       }
     ]
-  }
+  },
+  "stages": [
+    {
+      "id": 1123007,
+      "area": "Story",
+      "region": "Region12",
+      "difficulty": "Brutal",
+      "number": 7,
+      "stars": 3,
+      "passedAt": "2026-10-02T18:04:51Z",
+      "bestTimeInSeconds": 41,
+      "bestTurns": null,
+      "victories": 12,
+      "battles": 13
+    },
+    {
+      "id": 2069020,
+      "area": "Dungeon",
+      "region": "DragonsLair",
+      "difficulty": "None",
+      "number": 20,
+      "stars": 0,
+      "passedAt": "2026-10-30T20:15:26Z",
+      "bestTimeInSeconds": 187,
+      "bestTurns": 96,
+      "victories": 204,
+      "battles": 211
+    },
+    {
+      "id": 5019007,
+      "area": "Fractions",
+      "region": "Fraction_BannerLords",
+      "difficulty": "None",
+      "number": 7,
+      "stars": 0,
+      "passedAt": null,
+      "bestTimeInSeconds": null,
+      "bestTurns": null,
+      "victories": 0,
+      "battles": 2
+    }
+  ]
 }
 ```
 
@@ -653,7 +694,7 @@ A synthetic Account: id `123456789`, hashed with a salt of the bytes `00 01 02 â
 - `schemaVersion`: an integer, `1` for now. It changes only on a breaking change, so a reader that knows version 1 can read any Snapshot that says 1. An added field doesn't change it.
 - `generator`: the raid-bridge build that wrote the Snapshot, as `name` and `version`. A build from a git checkout adds `+` and the commit it was built from to the version, such as `0.1.0+3ad5287c3e580145db0fc793165ce2dfd284ca24`.
 - `capturedAt`: when the Account was read, in ISO 8601 UTC to the second, ending in `Z`.
-- `problems`: each section raid-bridge couldn't read, or `[]`. A section listed here is written as `null`, whole: raid-bridge never writes part of one. Each has the `section`, its key, such as `"missions"`, and the `message` naming the type, the field and the address raid-bridge refused, the same line a run that fails prints. Only `areaBonuses`, `liveArena`, `savedTeams` and `missions` can be listed, since nothing else in the Snapshot is worked out from them (ADR-0006); a section anything else is worked out from, such as the Champions behind `stats`, fails the run instead. They are listed in the order of the keys. <!-- (https://github.com/ANicholasson/raid-bridge/issues/47) -->
+- `problems`: each section raid-bridge couldn't read, or `[]`. A section listed here is written as `null`, whole: raid-bridge never writes part of one. Each has the `section`, its key, such as `"missions"`, and the `message` naming the type, the field and the address raid-bridge refused, the same line a run that fails prints. Only `areaBonuses`, `liveArena`, `savedTeams`, `missions` and `stages` can be listed, since nothing else in the Snapshot is worked out from them (ADR-0006); a section anything else is worked out from, such as the Champions behind `stats`, fails the run instead. They are listed in the order of the keys. <!-- (https://github.com/ANicholasson/raid-bridge/issues/47) -->
 - `account.idHash`: the Account id, hashed (below). The id itself never leaves the player's machine.
 - `account.level`: the Account's level, 1 or more.
 - `account.experience`: the Account's experience as the game holds it, 0 or more.
@@ -763,11 +804,22 @@ A synthetic Account: id `123456789`, hashed with a salt of the bytes `00 01 02 â
     - `name`: the line the Missions screen shows for it, such as `"Upgrade 5 Champions to Level 60"`, in the language the player set, with its numbers already in it.
     - `collected` and `required`: the Mission's progress, the count the game holds towards the count it requires, such as `4` of `10` battles or `25347525` of `10000000` damage. A count can pass what is required. `collected` is `null` when the game holds no count the screen shows. The game marks a Mission that counts from the Account, such as "Upgrade 5 Champions to Level 60", as holding no count, and while it is unfinished the screen works its progress out from the Account each time it opens; raid-bridge doesn't, so the Champions in `champions` say how far it is. It keeps that mark once the Mission is finished, when `state` says it is done. An unfinished battle Mission of a clan's, outside the Clan Boss's own battles, is `null` too: the screen shows its progress from the clan's Clan Boss data, not from the count the Mission holds. Damage to the Demon Lord is counted on the Mission itself.
 
-`rarity`, `affinity`, `faction`, `rank`, `awakening`, `blessing`, `marker`, `slot`, `setId`, `factionLock`, `stat` and `shape`, and the names in `resources`, `shards`, `items`, `greatHall`, `areaBonuses` and `factionGuardians`, each `league`, a Saved team's `purpose`, and a Mission's `group`, `section`, `category` and `state`, are written as the names the game's own code gives them, which aren't always the words the game shows: `rank` `"Stars6"` is six stars, `faction` `"DarkElves"` is Dark Elves, the set `"AttackSpeed"` is the Speed set, the Shards `"Legendary"` and `"Mythical"` are Sacred and Primal, the Resource `"LiveArenaMedal_Gold"` is a Gold Crest and `"Meteor"` Starstones, and the Items `"SkillUpgradeItemEpic"` and `"Carbon_Rank2"` are an Epic Tome and Rank 2 Basalt.
+- `stages`: `null` when `problems` lists it, and otherwise the Account's result on each Stage of the campaign, a dungeon or a Faction Wars crypt that it has fought, won or not, or `[]` when there is none, sorted by `id`. The game holds the Account's whole history, which the server sends when the player signs in, so the list covers every such Stage ever fought, not only this session's. The game keeps the results of the Arena, the Clan Boss, the Hydra, the Chimera, Siege, the Doom Tower and Cursed City in the same place, and those are left out: `stages` holds the campaign, the dungeons, the event dungeon and Champion Journey among them, and Faction Wars, and nothing else. Each has: <!-- (https://github.com/ANicholasson/raid-bridge/issues/65) -->
+  - `id`: the Stage's id, the same on every Account.
+  - `area`, `region` and `difficulty`: which Stage it is, as the game's own names give them. `area` is `"Story"` for the campaign, `"Dungeon"` for a dungeon or `"Fractions"` for Faction Wars. `region` is the campaign's chapter, from `"Region1"` to `"Region12"` in the order the campaign map shows them; the dungeon, such as `"DragonsLair"` (below); or the Faction Wars crypt, `"Fraction_"` and its Faction, such as `"Fraction_BannerLords"`. `difficulty` is `"Normal"`, `"Hard"`, `"Brutal"` or `"Insane"` in the campaign, `"Insane"` being what the screen calls Nightmare. A dungeon's or a crypt's normal mode is `"None"`, as the game holds it, since the game gives those modes no difficulty of their own; their hard mode is `"Hard"`. The game holds none of these on a Stage: raid-bridge finds each Stage in the lists the game's static data keeps of each region's Stages by difficulty.
+  - `number`: the Stage's number in its region and difficulty, as the screen numbers it, so Dragon's Lair 20 is `20` and the campaign's chapter 12, Stage 7 is `7`.
+  - `stars`: 0 to 3, as the game holds them. Only the campaign and Faction Wars give stars, so a dungeon's Stage is always `0`, and so is a Stage never won.
+  - `passedAt`: when the Stage was first won, in ISO 8601 UTC to the second, ending in `Z`, or `null` while it hasn't been, as for a Stage tried and lost.
+  - `bestTimeInSeconds` and `bestTurns`: the Account's fastest win of the Stage in seconds, and its fewest turns, or `null` where the game holds none, as on a Stage never won and on many campaign Stages, which keep no turns. The game keeps only the best: no Stage holds each battle's time.
+  - `victories` and `battles`: how many times the Account has won the Stage, and fought it, wins, losses and draws together, as the game counts them. The game counts a Super Raid battle, which spends double energy for double rewards, as two.
+
+  The dungeons' names are the game's own: `"VoidKeep"`, `"SpiritKeep"`, `"MagicKeep"`, `"ForceKeep"` and `"ArcaneKeep"` are the Potion Keeps, `"DragonsLair"` is Dragon's Lair, `"IceGolemCave"` Ice Golem's Peak, `"FireGolemCave"` Fire Knight's Castle, `"SpiderCave"` Spider's Den, `"MinotaurCave"` the Minotaur's Labyrinth, `"VoidDoubleAscendDungeon"`, `"SpiritDoubleAscendDungeon"`, `"MagicDoubleAscendDungeon"`, `"ForceDoubleAscendDungeon"` and `"DoubleAscendDungeon"` the Iron Twins Fortress, `"ArtifactAscendDungeon"` Sand Devil's Necropolis, `"AccessoryAscendDungeon"` Phantom Shogun's Grove, `"EventDungeon"` the event dungeon and `"ChampionJourney"` Champion Journey.
+
+`rarity`, `affinity`, `faction`, `rank`, `awakening`, `blessing`, `marker`, `slot`, `setId`, `factionLock`, `stat` and `shape`, and the names in `resources`, `shards`, `items`, `greatHall`, `areaBonuses` and `factionGuardians`, each `league`, a Saved team's `purpose`, a Mission's `group`, `section`, `category` and `state`, and a Stage's `area`, `region` and `difficulty`, are written as the names the game's own code gives them, which aren't always the words the game shows: `rank` `"Stars6"` is six stars, `faction` `"DarkElves"` is Dark Elves, the set `"AttackSpeed"` is the Speed set, the Shards `"Legendary"` and `"Mythical"` are Sacred and Primal, the Resource `"LiveArenaMedal_Gold"` is a Gold Crest and `"Meteor"` Starstones, and the Items `"SkillUpgradeItemEpic"` and `"Carbon_Rank2"` are an Epic Tome and Rank 2 Basalt.
 
 An Artifact's `value` and `glyph` are exactly what the game holds. The game keeps them in fixed point, as a whole number of steps of 2^-32, so a value the game shows as 6% is held as the nearest step, 0.0600000000558793â€¦, and written as the shortest number that reads back as exactly that step: `0.060000000055879354`. Round it to show it, never to store it.
 
-Keys are camelCase, apart from the game's own names, and always come in this order, indented by two spaces with `\n` line ends, so two Snapshots diff cleanly. Values are only what raid-bridge read or worked out from what it read: nothing is guessed or filled in. A run that can't read a value fails and writes no file, unless the value is in `areaBonuses`, `liveArena`, `savedTeams` or `missions`: then that section is written as `null` and listed in `problems`, and the run writes the file but ends with exit code 3 (below). Two things are worked out:
+Keys are camelCase, apart from the game's own names, and always come in this order, indented by two spaces with `\n` line ends, so two Snapshots diff cleanly. Values are only what raid-bridge read or worked out from what it read: nothing is guessed or filled in. A run that can't read a value fails and writes no file, unless the value is in `areaBonuses`, `liveArena`, `savedTeams`, `missions` or `stages`: then that section is written as `null` and listed in `problems`, and the run writes the file but ends with exit code 3 (below). Two things are worked out:
 
 - A Relic's `bonuses` and `skillLevel`. The game holds no stat values or skill level on a Relic, only its type and level, so each is the value the game's own static table gives at that level, read from the Game client like the names are. Nothing in the sum is raid-bridge's own.
 - A Champion's `stats`. The game keeps no stats on a Champion, so raid-bridge works them out (ADR-0005). Every number in them is the Account's own or the game's static data, read from the Game client like the names are. Only the way they add up is raid-bridge's, and it follows the game's own code:

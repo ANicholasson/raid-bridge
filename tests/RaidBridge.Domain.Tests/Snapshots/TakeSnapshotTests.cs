@@ -5,6 +5,7 @@ using RaidBridge.Domain.Champions;
 using RaidBridge.Domain.Missions;
 using RaidBridge.Domain.Relics;
 using RaidBridge.Domain.Snapshots;
+using RaidBridge.Domain.Stages;
 using RaidBridge.Domain.Stats;
 
 namespace RaidBridge.Domain.Tests.Snapshots;
@@ -23,15 +24,15 @@ public class TakeSnapshotTests
 	{
 		var salt = new Salt(new byte[Salt.Length]);
 
-		var snapshot = new TakeSnapshot(new Source(new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [])), new Salts(salt), new Clock(Now)).Run();
+		var snapshot = new TakeSnapshot(new Source(new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], [])), new Salts(salt), new Clock(Now)).Run();
 
-		Assert.Equivalent(new Snapshot(Now, AccountIdHash.Of(new AccountId(7), salt), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []), snapshot, strict: true);
+		Assert.Equivalent(new Snapshot(Now, AccountIdHash.Of(new AccountId(7), salt), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []), snapshot, strict: true);
 	}
 
 	[Fact]
 	public void Sorts_the_champions_by_id()
 	{
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [Champion(12), Champion(3), Champion(7)], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [Champion(12), Champion(3), Champion(7)], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var snapshot = new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run();
 
@@ -41,7 +42,7 @@ public class TakeSnapshotTests
 	[Fact]
 	public void Sorts_the_unworn_artifacts_by_id()
 	{
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [Artifact(105), Artifact(101), Artifact(104)], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [Artifact(105), Artifact(101), Artifact(104)], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var snapshot = new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run();
 
@@ -52,12 +53,23 @@ public class TakeSnapshotTests
 	[Fact]
 	public void Sorts_the_unworn_relics_and_unsocketed_stones_by_id()
 	{
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [Relic(203), Relic(201)], [Stone(305), Stone(303)], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [Relic(203), Relic(201)], [Stone(305), Stone(303)], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var snapshot = new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run();
 
 		Assert.Equal([201, 203], snapshot.UnwornRelics.Select(relic => relic.Id));
 		Assert.Equal([303, 305], snapshot.UnsocketedRelicStones.Select(stone => stone.Id));
+	}
+
+	/// <summary>The source gives the Stages in the dictionary's order, which isn't the ids'.</summary>
+	[Fact]
+	public void Sorts_the_stages_by_id()
+	{
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [Stage(2069020), Stage(1011003), Stage(5019001)], []);
+
+		var snapshot = new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run();
+
+		Assert.Equal([1011003, 2069020, 5019001], snapshot.Stages!.Select(stage => stage.Id));
 	}
 
 	/// <summary>The source gives them in the order of the game's enums, and the Saved teams in the player's, which no sort by name would keep.</summary>
@@ -85,6 +97,7 @@ public class TakeSnapshotTests
 			new("SilverII", 1520, 14, 9),
 			new(["Group1"], [new("Group2", "ArbiterSection", [new(9102, "Dungeons", "InProgress", "Clear a stage", 4, 10), new(9101, "Heroes", "Completed", "Upgrade a Champion", null, 2)])]),
 			[new("Hydra", true, [12, 3]), new("GeneralPve", false, [7])],
+			[],
 			[]);
 
 		var snapshot = new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run();
@@ -112,19 +125,20 @@ public class TakeSnapshotTests
 		Problem missions = new(OptionalSection.Missions, "Mission 9102 has no text.");
 		Problem areaBonuses = new(OptionalSection.AreaBonuses, "The areas moved.");
 		Problem savedTeams = new(OptionalSection.SavedTeams, "The teams moved.");
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], null, [], NoClassicArena, NoTagArena, NewLiveArena, null, null, [missions, savedTeams, areaBonuses]);
+		Problem stages = new(OptionalSection.Stages, "Stage 1011003 has 4 stars.");
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], null, [], NoClassicArena, NoTagArena, NewLiveArena, null, null, null, [stages, missions, savedTeams, areaBonuses]);
 
 		var snapshot = new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run();
 
-		Assert.Equal((null, NewLiveArena, null, null), (snapshot.AreaBonuses, snapshot.LiveArena, snapshot.SavedTeams, snapshot.Missions));
-		Assert.Equal([areaBonuses, savedTeams, missions], snapshot.Problems);
+		Assert.Equal((null, NewLiveArena, null, null, null), (snapshot.AreaBonuses, snapshot.LiveArena, snapshot.SavedTeams, snapshot.Missions, snapshot.Stages));
+		Assert.Equal([areaBonuses, savedTeams, missions, stages], snapshot.Problems);
 	}
 
 	/// <summary>A Live Arena the game holds none of is null with no Problem.</summary>
 	[Fact]
 	public void Takes_a_null_live_arena_with_no_problem()
 	{
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, null, NoMissions, [], []);
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, null, NoMissions, [], [], []);
 
 		Assert.Empty(new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run().Problems);
 	}
@@ -139,7 +153,7 @@ public class TakeSnapshotTests
 		List<Problem> problems = areaBonusesNull && missionsProblem
 			? [new(OptionalSection.AreaBonuses, "a"), new(OptionalSection.Missions, "b"), new(OptionalSection.Missions, "c")]
 			: missionsProblem ? [new(OptionalSection.Missions, "b")] : [];
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], areaBonusesNull ? null : [], [], NoClassicArena, NoTagArena, NewLiveArena, areaBonusesNull && missionsProblem ? null : NoMissions, [], problems);
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], areaBonusesNull ? null : [], [], NoClassicArena, NoTagArena, NewLiveArena, areaBonusesNull && missionsProblem ? null : NoMissions, [], [], problems);
 
 		var exception = Assert.Throws<InvalidOperationException>(() => new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run());
 
@@ -149,7 +163,7 @@ public class TakeSnapshotTests
 	[Fact]
 	public void Refuses_a_source_that_gives_the_saved_teams_as_null_with_no_problem()
 	{
-		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, null, []);
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, null, [], []);
 
 		var exception = Assert.Throws<InvalidOperationException>(() => new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run());
 
@@ -157,14 +171,26 @@ public class TakeSnapshotTests
 	}
 
 	[Fact]
+	public void Refuses_a_source_that_gives_the_stages_as_null_with_no_problem()
+	{
+		var account = new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], null, []);
+
+		var exception = Assert.Throws<InvalidOperationException>(() => new TakeSnapshot(new Source(account), new Salts(new Salt(new byte[Salt.Length])), new Clock(Now)).Run());
+
+		Assert.Equal("The Account's source gave Stages as null with no Problem.", exception.Message);
+	}
+
+	[Fact]
 	public void Loads_the_salt_before_reading_the_game()
 	{
-		var source = new Source(new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []));
+		var source = new Source(new Account(new AccountId(7), 54, 31_250, 1_234_567.891, Capacity, [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []));
 		var salts = new BrokenSalts();
 
 		Assert.Throws<InvalidDataException>(() => new TakeSnapshot(source, salts, new Clock(Now)).Run());
 		Assert.False(source.WasRead);
 	}
+
+	private static StageResult Stage(int id) => new(id, "Story", "Region1", "Normal", id % 1000, 3, Now, 30, null, 2, 2);
 
 	private static Champion Champion(int id) =>
 		new(id, 5240, "Synthetic Knight", "Legendary", "Void", "DarkElves", "Stars6", 60, null, null, 0, [], [], false, "None", ChampionLocation.Roster, [], [], StatsFormula.For(new Dictionary<Stat, double>(), ChampionBonuses.None));

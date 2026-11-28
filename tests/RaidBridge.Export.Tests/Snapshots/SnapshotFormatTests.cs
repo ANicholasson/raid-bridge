@@ -143,6 +143,11 @@ public partial class SnapshotFormatTests
 					new(9103, "Clan", "New", "Deal 2,000,000 damage to the Synthetic Boss", 0, 2_000_000),
 				])]),
 			[new("GeneralPve", false, [7]), new("Hydra", true, [12, 3])],
+			[
+				new(1123007, "Story", "Region12", "Brutal", 7, 3, new DateTimeOffset(2026, 10, 2, 18, 4, 51, TimeSpan.Zero), 41, null, 12, 13),
+				new(2069020, "Dungeon", "DragonsLair", "None", 20, 0, new DateTimeOffset(2026, 10, 30, 20, 15, 26, TimeSpan.Zero), 187, 96, 204, 211),
+				new(5019007, "Fractions", "Fraction_BannerLords", "None", 7, 0, null, null, null, 0, 2),
+			],
 			[]);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
@@ -153,7 +158,7 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_the_capture_time_in_utc()
 	{
-		var snapshot = new Snapshot(new DateTimeOffset(2026, 11, 1, 1, 40, 0, TimeSpan.FromHours(2)), AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var snapshot = new Snapshot(new DateTimeOffset(2026, 11, 1, 1, 40, 0, TimeSpan.FromHours(2)), AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -164,7 +169,7 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_empty_resources_shards_items_great_hall_area_bonuses_and_faction_guardians_as_empty_objects()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -173,12 +178,12 @@ public partial class SnapshotFormatTests
 
 	/// <summary>
 	/// An Arena with no league and no defence team is written with a null league and empty teams, and no Last attack
-	/// team as null, never left out, and so are no Saved teams and Missions with no group open or finished.
+	/// team as null, never left out, and so are no Saved teams, Missions with no group open or finished, and no Stages.
 	/// </summary>
 	[Fact]
 	public void Writes_an_arena_and_missions_with_nothing_set_up()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -211,7 +216,8 @@ public partial class SnapshotFormatTests
 			  "missions": {
 			    "completedGroups": [],
 			    "openGroups": []
-			  }
+			  },
+			  "stages": []
 			}
 
 			""".ReplaceLineEndings("\n"),
@@ -223,7 +229,7 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_no_live_arena_as_null()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, null, NoMissions, [], []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, null, NoMissions, [], [], []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -237,8 +243,8 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_the_sections_it_could_not_read_as_null_and_names_them_in_problems()
 	{
-		Problem[] problems = [new(OptionalSection.AreaBonuses, "The areas moved."), new(OptionalSection.LiveArena, "The leagues moved."), new(OptionalSection.SavedTeams, "The teams moved."), new(OptionalSection.Missions, "Mission 9102 has no text.")];
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], null, [], NoClassicArena, NoTagArena, null, null, null, problems);
+		Problem[] problems = [new(OptionalSection.AreaBonuses, "The areas moved."), new(OptionalSection.LiveArena, "The leagues moved."), new(OptionalSection.SavedTeams, "The teams moved."), new(OptionalSection.Missions, "Mission 9102 has no text."), new(OptionalSection.Stages, "Stage 1011003 has 4 stars.")];
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], null, [], NoClassicArena, NoTagArena, null, null, null, null, problems);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -261,6 +267,10 @@ public partial class SnapshotFormatTests
 			    {
 			      "section": "missions",
 			      "message": "Mission 9102 has no text."
+			    },
+			    {
+			      "section": "stages",
+			      "message": "Stage 1011003 has 4 stars."
 			    }
 			  ],
 			  "account": {
@@ -268,14 +278,25 @@ public partial class SnapshotFormatTests
 			written,
 			StringComparison.Ordinal);
 		Assert.Contains("\"greatHall\": {},\n  \"areaBonuses\": null,\n  \"factionGuardians\": {}", written, StringComparison.Ordinal);
-		Assert.EndsWith("\"liveArena\": null,\n  \"savedTeams\": null,\n  \"missions\": null\n}\n", written, StringComparison.Ordinal);
+		Assert.EndsWith("\"liveArena\": null,\n  \"savedTeams\": null,\n  \"missions\": null,\n  \"stages\": null\n}\n", written, StringComparison.Ordinal);
+	}
+
+	/// <summary>A Stage's first win is written in UTC to the second, as <c>capturedAt</c> is, whatever offset and fraction it holds.</summary>
+	[Fact]
+	public void Writes_when_a_stage_was_first_won_in_utc_to_the_second()
+	{
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [new(1011001, "Story", "Region1", "Normal", 1, 3, new DateTimeOffset(2026, 7, 18, 1, 19, 20, 999, TimeSpan.FromHours(2)), 12, 6, 1, 1)], []);
+
+		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
+
+		Assert.Contains("\"passedAt\": \"2026-07-17T23:19:20Z\"", written, StringComparison.Ordinal);
 	}
 
 	/// <summary>An amount the game holds as a fraction is written as held, never rounded.</summary>
 	[Fact]
 	public void Writes_a_resource_amount_exactly_as_the_game_holds_it()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [new("Energy", 0.1 + 0.2)], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [new("Energy", 0.1 + 0.2)], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 

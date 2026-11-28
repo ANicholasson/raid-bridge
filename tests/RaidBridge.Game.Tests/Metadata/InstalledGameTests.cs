@@ -334,6 +334,28 @@ public class InstalledGameTests
 		{ "SharedModel.Meta.ClientStaticData", "QuestData", "SharedModel.Meta.Quests.Data.StaticQuestData", false },
 		{ "SharedModel.Meta.Quests.Data.StaticQuestData", "RecommendedQuestData", "SharedModel.Meta.Quests.RecommendedQuests.RecommendedQuestData", false },
 		{ "SharedModel.Meta.Quests.RecommendedQuests.RecommendedQuestData", "GroupsBySection", "System.Collections.Generic.Dictionary`2<SharedModel.Meta.Quests.RecommendedQuestSectionId, System.Collections.Generic.List`1<SharedModel.Meta.Quests.RecommendedQuestGroupId>>", false },
+		// The Stages (https://github.com/ANicholasson/raid-bridge/issues/65), on the route the stage results research found
+		// (docs/research/2026-11-stage-results.md): each Stage's result by its id in UserStageData, declared on
+		// UpdatableUserStageData's base class, and the static data's areas, whose regions list each Stage by difficulty. A
+		// Stage's first win is a Nullable<DateTime>, the class library's DateTime one ulong.
+		{ "Client.Model.Guard.UserWrapper", "Stages", "Client.Model.Gameplay.Stages.StageWrapper", false },
+		{ "Client.Model.Gameplay.Stages.StageWrapper", "StageData", "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData", false },
+		{ "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData", "BattleResultsByStageId", "System.Collections.Generic.Dictionary`2<System.Int32, SharedModel.Meta.Stages.StageStats>", false },
+		{ "SharedModel.Meta.Stages.StageStats", "Passed", "System.Boolean", false },
+		{ "SharedModel.Meta.Stages.StageStats", "Stars", "System.Int32", false },
+		{ "SharedModel.Meta.Stages.StageStats", "PassedAt", "System.Nullable`1<System.DateTime>", false },
+		{ "SharedModel.Meta.Stages.StageStats", "BestTimeInSeconds", "System.Nullable`1<System.Int32>", false },
+		{ "SharedModel.Meta.Stages.StageStats", "BestTurns", "System.Nullable`1<System.Int32>", false },
+		{ "SharedModel.Meta.Stages.StageStats", "BattleResults", "System.Collections.Generic.Dictionary`2<SharedModel.Battle.Core.Result.BattleResultType, System.Int32>", false },
+		{ "System.DateTime", "_dateData", "System.UInt64", false },
+		{ "SharedModel.Meta.ClientStaticData", "StageData", "SharedModel.Meta.Stages.StaticStageData", false },
+		{ "SharedModel.Meta.Stages.StaticStageData", "AreasById", "System.Collections.Generic.Dictionary`2<SharedModel.Meta.Stages.AreaTypeId, SharedModel.Meta.Stages.Area>", false },
+		{ "SharedModel.Meta.Stages.StaticStageData", "StagesById", "System.Collections.Generic.Dictionary`2<System.Int32, SharedModel.Meta.Stages.Stage>", false },
+		{ "SharedModel.Meta.Stages.Area", "Id", "SharedModel.Meta.Stages.AreaTypeId", false },
+		{ "SharedModel.Meta.Stages.Area", "RegionsById", "System.Collections.Generic.Dictionary`2<SharedModel.Meta.Stages.RegionTypeId, SharedModel.Meta.Stages.Region>", false },
+		{ "SharedModel.Meta.Stages.Region", "Id", "SharedModel.Meta.Stages.RegionTypeId", false },
+		{ "SharedModel.Meta.Stages.Region", "StageIdsByDifficulty", "System.Collections.Generic.Dictionary`2<SharedModel.Meta.Stages.DifficultyId, System.Collections.Generic.List`1<System.Int32>>", false },
+		{ "SharedModel.Meta.Stages.Stage", "Id", "System.Int32", false },
 		// What decides whether the screen shows an unfinished battle's progress from the clan's Clan Boss data instead.
 		{ "SharedModel.Meta.Quests.Data.QuestState", "AdvancedDailyTypeId", "System.Nullable`1<SharedModel.Meta.AdvancedDaily.AdvancedDailyTypeId>", false },
 		{ "SharedModel.Meta.Quests.Completions.QuestCompletionByBattle", "AllowDifferentAlliances", "System.Nullable`1<System.Boolean>", false },
@@ -550,6 +572,24 @@ public class InstalledGameTests
 		{ "SharedModel.Meta.Quests.RecommendedQuestSectionId", "ArbiterSection", 1 },
 		{ "SharedModel.Meta.Quests.RecommendedQuestSectionId", "Missions3Section", 3 },
 		{ "SharedModel.Meta.Stages.AreaTypeId", "AllianceBoss", 4 },
+		// The Stages (https://github.com/ANicholasson/raid-bridge/issues/65): the three areas written, each difficulty, the
+		// campaign's first and last regions, a dungeon's and the first and last crypts, and each battle result.
+		{ "SharedModel.Meta.Stages.AreaTypeId", "Story", 1 },
+		{ "SharedModel.Meta.Stages.AreaTypeId", "Dungeon", 2 },
+		{ "SharedModel.Meta.Stages.AreaTypeId", "Fractions", 5 },
+		{ "SharedModel.Meta.Stages.DifficultyId", "Normal", 1 },
+		{ "SharedModel.Meta.Stages.DifficultyId", "Hard", 2 },
+		{ "SharedModel.Meta.Stages.DifficultyId", "Brutal", 3 },
+		{ "SharedModel.Meta.Stages.DifficultyId", "Insane", 4 },
+		{ "SharedModel.Meta.Stages.DifficultyId", "None", 9 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "Region1", 101 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "Region12", 112 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "DragonsLair", 206 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "Fraction_BannerLords", 501 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "Fraction_Olympians", 517 },
+		{ "SharedModel.Battle.Core.Result.BattleResultType", "Victory", 1 },
+		{ "SharedModel.Battle.Core.Result.BattleResultType", "Defeat", 2 },
+		{ "SharedModel.Battle.Core.Result.BattleResultType", "Draw", 3 },
 		// Relics (https://github.com/ANicholasson/raid-bridge/issues/7): the rank's first and last members, and the socket
 		// shapes'. At v39 neither enum declares a member for 0.
 		{ "SharedModel.Meta.Relics.StaticData.RelicRank", "Rank1", 1 },
@@ -565,6 +605,7 @@ public class InstalledGameTests
 		"Plarium.Common.Numerics.Fixed",
 		"SharedModel.Meta.Heroes.BattleStats",
 		"SharedModel.Meta.Heroes.HeroesAiPreset",
+		"System.DateTime",
 	};
 
 	/// <summary>Classes the path reaches through a base class or an interface-typed field, not a field of their own type.</summary>
@@ -581,6 +622,8 @@ public class InstalledGameTests
 		{ "Client.Model.Gameplay.LiveArena.UpdatableUserLiveArenaData", "SharedModel.Meta.LiveArena.UserLiveArenaData" },
 		{ "Client.Model.Gameplay.LiveArena.LiveArenaWrapper", "Client.Model.Gameplay.LiveArena.LiveArenaWrapperReadonly" },
 		{ "SharedModel.Meta.ClientStaticData", "SharedModel.Meta.StaticData" },
+		{ "Client.Model.Gameplay.Stages.StageWrapper", "Client.Model.Gameplay.Stages.StageWrapperReadOnly" },
+		{ "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData", "SharedModel.Meta.Stages.UserStageData" },
 	};
 
 	private static readonly Lazy<GameMetadata> Installed = new(() => GameMetadata.Load(GameFiles.In(GameDirectory())));

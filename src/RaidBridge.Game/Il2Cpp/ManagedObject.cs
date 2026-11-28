@@ -12,6 +12,7 @@ internal sealed record ManagedObject(Il2CppRuntime Runtime, ulong Address, Runti
 	private static readonly HashSet<byte> BooleanCode = [Il2CppTypeCode.Boolean];
 	private static readonly HashSet<byte> Int32Code = [Il2CppTypeCode.Int32];
 	private static readonly HashSet<byte> Int64Code = [Il2CppTypeCode.Int64];
+	private static readonly HashSet<byte> UInt64Code = [Il2CppTypeCode.UInt64];
 	private static readonly HashSet<byte> DoubleCode = [Il2CppTypeCode.Double];
 	private static readonly HashSet<byte> StringCode = [Il2CppTypeCode.String];
 	private static readonly HashSet<byte> ValueTypeCode = [Il2CppTypeCode.ValueType];
@@ -141,6 +142,39 @@ internal sealed record ManagedObject(Il2CppRuntime Runtime, ulong Address, Runti
 
 	/// <summary>Whether a Nullable&lt;T&gt; field of <paramref name="typeArgument"/> has a value, whatever the value is.</summary>
 	public bool HasValue(string fieldName, string typeArgument) => Nullable(fieldName, typeArgument).Nullable is not null;
+
+	/// <summary>
+	/// A DateTime field, read as its runtime class, which the TypeInfo slot of <c>System.DateTime</c> gives: the class
+	/// library's single ulong <c>_dateData</c>, the ticks in its low 62 bits and the kind in its top two, where both
+	/// local kinds read as <see cref="DateTimeKind.Local"/>. Ticks past <see cref="System.DateTime.MaxValue"/> are refused.
+	/// <paramref name="declaredType"/> is <c>System.DateTime</c> unless the field is a generic class's, such as
+	/// Nullable&lt;T&gt;'s <c>T</c> (https://github.com/ANicholasson/raid-bridge/issues/65).
+	/// </summary>
+	public FieldValue<DateTime> DateTime(string fieldName, string declaredType = "System.DateTime")
+	{
+		const string DateTimeType = "System.DateTime";
+		var (where, address, _) = Locate(fieldName, declaredType, ValueTypeCode);
+		var value = Runtime.Value(address, Runtime.ClassNamed(DateTimeType), DateTimeType, where);
+		var (dataWhere, dataAddress, _) = value.Locate("_dateData", "System.UInt64", UInt64Code);
+		var data = (ulong)Runtime.Int64(dataAddress, () => dataWhere);
+		var ticks = data & 0x3FFF_FFFF_FFFF_FFFF;
+		var kind = (data >> 62) switch
+		{
+			0 => DateTimeKind.Unspecified,
+			1 => DateTimeKind.Utc,
+			_ => DateTimeKind.Local,
+		};
+		return ticks <= (ulong)System.DateTime.MaxValue.Ticks
+			? new(new System.DateTime((long)ticks, kind), where, address)
+			: throw new GameDataException($"{where} at 0x{address:X} holds {ticks} ticks, more than a DateTime holds.");
+	}
+
+	/// <summary>A Nullable&lt;DateTime&gt; field's value, read as <see cref="DateTime"/> reads one, or null when it has none.</summary>
+	public FieldValue<DateTime?> NullableDateTime(string fieldName)
+	{
+		var (nullable, where, address) = Nullable(fieldName, "System.DateTime");
+		return new(nullable?.DateTime("value", "T").Value, where, address);
+	}
 
 	/// <summary>A Nullable&lt;int&gt; field's value, or null when it has none.</summary>
 	public FieldValue<int?> NullableInt32(string fieldName)
