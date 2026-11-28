@@ -167,6 +167,14 @@ public sealed class StageReadingTests : IDisposable
 		Refuses(_game, "The game's SharedModel.Meta.Stages.AreaTypeId has no Fractions, an area the Snapshot writes the Stages of.");
 	}
 
+	[Fact]
+	public void Refuses_a_battle_result_type_with_no_victory()
+	{
+		_game.RemoveEnumMember("SharedModel.Battle.Core.Result.BattleResultType", "Victory");
+
+		Refuses(_game, "The game's SharedModel.Battle.Core.Result.BattleResultType has no Victory, the battle result the Snapshot counts as victories.");
+	}
+
 	[Theory]
 	[InlineData(-1)]
 	[InlineData(4)]

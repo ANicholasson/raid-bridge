@@ -46,6 +46,12 @@ internal static class StageReader
 			throw new GameDataException($"The game's {AreaTypeId} has no {string.Join(" or ", unknown)}, an area the Snapshot writes the Stages of.");
 		}
 
+		// A Stage with no Victory count has 0 victories, but only while the game still names Victory: renamed, every Stage would read 0.
+		if (!userWrapper.Runtime.Metadata.Enum(BattleResultType).Members.Any(member => member.Name == Victory))
+		{
+			throw new GameDataException($"The game's {BattleResultType} has no {Victory}, the battle result the Snapshot counts as victories.");
+		}
+
 		var results = userWrapper
 			.Object("Stages", "Client.Model.Gameplay.Stages.StageWrapper")
 			.Object("StageData", "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData")
