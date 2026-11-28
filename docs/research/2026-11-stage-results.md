@@ -101,11 +101,17 @@ Read about ten minutes after the client started. One Ice Golem's Peak battle had
 
 **Doom Tower and Cursed City hold more than the main dictionary.** `DoomTowerData.BattleResultsByStageId` is a `Dictionary<int, Dictionary<BattleResultType, int>>`, outcomes only, no stars or times. It held 191 entries across three towers (`DoomTower1` `Normal` 1 to 29, `DoomTower2` `Normal` 1 to 120 plus a secret room and `Hard` 1, `DoomTower3` `Normal` 1 to 40), and its `StageIndicator` names the current floor per difficulty. So Doom Tower history outlives a rotation there, and only there. `CursedCityData.BattleResultsByStageId` (`Dictionary<int, List<CursedCityBattleResultsInfo>>`, results per condition) held 13 entries against the main dictionary's 9.
 
-Not yet compared with the game's screens: the campaign's chapter 6 on its hardest difficulty, the dungeons' highest stages and a few crypts' stars.
+## Confirmed on the screen (2026-11-28)
+
+The maintainer compared these with the game's screens, and all matched:
+
+- the campaign's hardest difficulty, `Insane`, which the screen calls Nightmare: chapters 1 to 5 at 3 stars on every stage, and chapter 6's first stage at 1 star;
+- Dragon's Lair, Ice Golem's Peak and Spirit Keep cleared to 20, and Void Keep to 18, with 19 tried and lost;
+- Dwarves at 2 stars on all 7 stages, and Samurai at 2 stars on stages 1 to 3.
 
 ## Open questions for the build
 
-The decisions on https://github.com/ANicholasson/raid-bridge/issues/30 mostly hold. These need settling first:
+The decisions on https://github.com/ANicholasson/raid-bridge/issues/30 mostly hold. These needed settling first. All but 5 were settled on 2026-11-28 as recommended here: `"None"` is written as the game holds it, the first slice writes the `Story`, `Dungeon` and `Fractions` areas, `stars` is written as `0` where a mode gives none, and Doom Tower gets its own short grill. 5 is for the build.
 
 1. **Dungeons' and Faction Wars' normal difficulty.** The game holds `None`, not `Normal`. Decision 5 says to write the game's own names, which writes `"difficulty": "None"` for Dragon's Lair 20 and needs the docs to say what it means.
 2. **Which areas the first slice writes.** Decision 1 names the campaign, dungeons and Faction Wars: the `Story`, `Dungeon` and `Fractions` areas. Leaving out the rest of the shared dictionary is a choice by area, not a skip, and the docs should say so. `Dungeon` includes the event dungeon and Champion Journey regions.
