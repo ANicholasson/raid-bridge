@@ -6,6 +6,7 @@ internal static class Il2CppTypeCode
 	public const byte Boolean = 0x02;
 	public const byte Int32 = 0x08;
 	public const byte Int64 = 0x0A;
+	public const byte UInt64 = 0x0B;
 	public const byte Double = 0x0D;
 	public const byte String = 0x0E;
 	public const byte ValueType = 0x11;
