@@ -15,6 +15,7 @@ using RaidBridge.Game.Testing.Memory;
 using RaidBridge.Game.Testing.Missions;
 using RaidBridge.Game.Testing.Relics;
 using RaidBridge.Game.Testing.Resources;
+using RaidBridge.Game.Testing.Stages;
 using static RaidBridge.Game.Testing.Il2Cpp.Unity6000Layout;
 
 namespace RaidBridge.Game.Testing;
@@ -25,7 +26,7 @@ namespace RaidBridge.Game.Testing;
 /// the heroes of a <see cref="SyntheticHeroData"/>, the Artifacts of a <see cref="SyntheticArtifactData"/>, the Relics
 /// of a <see cref="SyntheticRelicData"/>, the Resources, Shards and Items of a <see cref="SyntheticResourceData"/>, the Great Hall of a
 /// <see cref="SyntheticGreatHallData"/> with its Area Bonuses, the Faction Guardians of a <see cref="SyntheticGuardianData"/>, the Classic,
-/// Tag and Live Arena of a <see cref="SyntheticArenaData"/> and the quests of a <see cref="SyntheticMissionData"/> among them, and a matching description of its metadata. Every id
+/// Tag and Live Arena of a <see cref="SyntheticArenaData"/>, the quests of a <see cref="SyntheticMissionData"/> and the Stage results of a <see cref="SyntheticStageData"/> among them, and a matching description of its metadata. Every id
 /// and name is synthetic (spec #20). The methods that break it stand for what a game update or a bad read can do.
 /// Each feature's layout, and the methods that break it, are in a partial file in that feature's folder.
 /// </summary>
@@ -71,7 +72,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticGreatHallData greatHallData,
 		SyntheticGuardianData guardianData,
 		SyntheticArenaData arenaData,
-		SyntheticMissionData missionData)
+		SyntheticMissionData missionData,
+		SyntheticStageData stageData)
 	{
 		Directory = System.IO.Directory.CreateTempSubdirectory("raid-bridge-client-").FullName;
 		var gameAssembly = WriteInstallFolder(Directory, ThisBuild);
@@ -80,7 +82,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		_heap = new SyntheticHeap(Memory, 0x2_0000_0000, 0x40000);
 		_runtime = new SyntheticRuntime(_heap);
 		_metadata = new SyntheticMetadata(new GameVersions(39, unityVersion));
-		LayOutTheAccount(userId, userIdOnUser, heroData, artifactData, relicData, resourceData, accountData, greatHallData, guardianData, arenaData, missionData);
+		LayOutTheAccount(userId, userIdOnUser, heroData, artifactData, relicData, resourceData, accountData, greatHallData, guardianData, arenaData, missionData, stageData);
 	}
 
 	/// <summary>The install folder, holding GameAssembly.dll and the other files the reader looks for.</summary>
@@ -105,7 +107,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticGreatHallData? greatHallData = null,
 		SyntheticGuardianData? guardianData = null,
 		SyntheticArenaData? arenaData = null,
-		SyntheticMissionData? missionData = null) =>
+		SyntheticMissionData? missionData = null,
+		SyntheticStageData? stageData = null) =>
 		new(
 			userId,
 			userIdOnUser,
@@ -118,7 +121,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 			greatHallData ?? SyntheticGreatHallData.Default,
 			guardianData ?? SyntheticGuardianData.Default,
 			arenaData ?? SyntheticArenaData.Default,
-			missionData ?? SyntheticMissionData.Default);
+			missionData ?? SyntheticMissionData.Default,
+			stageData ?? SyntheticStageData.Default);
 
 	/// <summary>The reader over this Game client, as the command line makes it, with this game's metadata in place of the parsed files.</summary>
 	public ISnapshotSource Source(string? gameDirectory = null) =>
@@ -294,7 +298,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticGreatHallData greatHallData,
 		SyntheticGuardianData guardianData,
 		SyntheticArenaData arenaData,
-		SyntheticMissionData missionData)
+		SyntheticMissionData missionData,
+		SyntheticStageData stageData)
 	{
 		// The loader moved the image from the base it prefers and wrote the new one into its headers.
 		_image.Bytes(ImageBase, GameAssemblyHeaders(ImageBase, ThisBuild));
@@ -336,7 +341,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 			("Arena3x3", "Client.Model.Gameplay.Arena3x3.Arena3x3Wrapper", ClassTypeCode, 0x60),
 			("Relics", "Client.Model.Gameplay.Relics.RelicsWrapper", ClassTypeCode, 0x68),
 			("Quests", "Client.Model.Gameplay.Quests.QuestWrapper", ClassTypeCode, 0x70),
-			("LiveArena", "Client.Model.Gameplay.LiveArena.LiveArenaWrapper", ClassTypeCode, 0x78));
+			("LiveArena", "Client.Model.Gameplay.LiveArena.LiveArenaWrapper", ClassTypeCode, 0x78),
+			("Stages", "Client.Model.Gameplay.Stages.StageWrapper", ClassTypeCode, 0x80));
 		var user = Declare("Client.Model.Gameplay.User", "User", systemObject, "System.Object", ("Id", "System.Int64", Int64TypeCode, 0x20));
 		var socialWrapper = Declare(
 			"Client.Model.Gameplay.Social",
@@ -352,7 +358,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		Slot("Client.App.SingleInstance`1._instance", statics, appModelObject);
 		_heap.Int64(appModelObject + 0x48, userId);
 
-		var userWrapperObject = _runtime.Object(userWrapper, 0x80);
+		var userWrapperObject = _runtime.Object(userWrapper, 0x88);
 		Slot("Client.Model.AppModel._userWrapper", appModelObject + 0x18, userWrapperObject);
 		var userObject = _runtime.Object(user, 0x28);
 		Slot("Client.Model.Guard.UserWrapper.User", userWrapperObject + 0x18, userObject);
@@ -374,6 +380,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		LayOutTheArena(userWrapperObject, arenaData);
 		LayOutTheRelics(userWrapperObject, relicData);
 		LayOutTheMissions(userWrapperObject, missionData);
+		LayOutTheStages(userWrapperObject, stageData);
 	}
 
 	/// <summary>The class library's classes the reader looks into, and the game's enums, as the metadata declares them.</summary>
@@ -439,11 +446,15 @@ public sealed partial class SyntheticGameClient : IDisposable
 			"SharedModel.Meta.Quests.RecommendedQuestGroupId",
 			("Undefined", 0), ("Group1", 1), ("Group2", 2), ("Group3", 3), ("Group4", 4), ("Group5", 5), ("Group6", 6), ("Group7", 7));
 		_metadata.Enum("SharedModel.Meta.Quests.RecommendedQuestSectionId", ("Undefined", 0), ("ArbiterSection", 1), ("RamantuSection", 2));
-		_metadata.Enum("SharedModel.Meta.Stages.AreaTypeId", ("Unknown", 0), ("Story", 1), ("Dungeon", 2), ("Arena", 3), ("AllianceBoss", 4));
+		_metadata.Enum("SharedModel.Meta.Stages.AreaTypeId", ("Unknown", 0), ("Story", 1), ("Dungeon", 2), ("Arena", 3), ("AllianceBoss", 4), ("Fractions", 5), ("DoomTower", 7));
+		_metadata.Enum("SharedModel.Meta.Stages.DifficultyId", ("Normal", 1), ("Hard", 2), ("Brutal", 3), ("Insane", 4), ("None", 9));
+		_metadata.Enum("SharedModel.Battle.Core.Result.BattleResultType", ("Victory", 1), ("Defeat", 2), ("Draw", 3));
 		_metadata.Enum(
 			"SharedModel.Meta.Heroes.HeroesAiPresetType",
 			("GeneralPve", 1), ("Pvp", 2), ("Hydra", 3), ("Fractions", 4), ("DoomTower", 5), ("Chimera", 6), ("CooperationEventWorldBoss", 7), ("Siege", 8), ("IronTwins", 9), ("PotionKeeps", 10), ("ArtifactAscendAndMasteries", 11), ("EventDungeon", 12), ("ArtifactDungeons", 13));
-		_metadata.Enum("SharedModel.Meta.Stages.RegionTypeId", ("InDevelopment", -1), ("Region1", 101), ("Arena", 301), ("AllianceBoss", 401), ("Arena3x3", 601));
+		_metadata.Enum(
+			"SharedModel.Meta.Stages.RegionTypeId",
+			("InDevelopment", -1), ("Region1", 101), ("Region6", 106), ("DragonsLair", 206), ("Arena", 301), ("AllianceBoss", 401), ("Fraction_BannerLords", 501), ("Arena3x3", 601), ("DoomTower1", 701));
 	}
 
 	/// <summary>
@@ -530,7 +541,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 			("DoubleAscendData", "SharedModel.Meta.DoubleAscend.Static.StaticDoubleAscendData", ClassTypeCode, 0x58),
 			("ArenaData", "SharedModel.Meta.Battle.Arena.StaticStandardArenaData", ClassTypeCode, 0x60),
 			("QuestData", "SharedModel.Meta.Quests.Data.StaticQuestData", ClassTypeCode, 0x68),
-			("LiveArenaData", "SharedModel.Meta.LiveArena.StaticLiveArenaData", ClassTypeCode, 0x70));
+			("LiveArenaData", "SharedModel.Meta.LiveArena.StaticLiveArenaData", ClassTypeCode, 0x70),
+			("StageData", "SharedModel.Meta.Stages.StaticStageData", ClassTypeCode, 0x78));
 		var clientStaticData = Declare(
 			"SharedModel.Meta",
 			"ClientStaticData",
@@ -667,7 +679,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 			return setInfoObject;
 		})]));
 
-		var clientStaticDataObject = _runtime.Object(clientStaticData, 0x78);
+		var clientStaticDataObject = _runtime.Object(clientStaticData, 0x80);
 		_clientStaticData = clientStaticDataObject;
 		_heap.Pointer(clientStaticDataObject + 0x10, staticHeroDataObject);
 		_heap.Pointer(clientStaticDataObject + 0x18, staticSkillDataObject);

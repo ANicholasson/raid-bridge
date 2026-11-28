@@ -167,6 +167,10 @@ _Avoid_: attack preset, battle preset
 A task on the game's Missions screen, such as Arbiter's, with a reward for finishing it. Missions come in groups the Account works through one after another, and each group is in a section of the screen, such as Arbiter's. The game's code calls a Mission a recommended quest; its other quests, such as daily quests, aren't Missions.
 _Avoid_: recommended quest, quest (for a Mission)
 
+**Stage**:
+One battle of the campaign, a dungeon or a Faction Wars crypt at one difficulty, as the game numbers it, such as Dragon's Lair 20 or the campaign's chapter 12, Stage 7 on Brutal. The screen's Nightmare is the game's Insane, and a dungeon's or crypt's normal mode is the game's None. The game keeps the Arena's, the Clan Boss's and other modes' battles as stages too, but a Stage here means one of those three.
+_Avoid_: level, floor, battle (for a Stage)
+
 **Base stats**:
 A Champion's own stats at its rank, level and ascension, before any bonus: the white numbers on the champion screen. Two Champions of one type, rank and level can differ by ascension. <!-- (https://github.com/ANicholasson/raid-bridge/pull/6) -->
 _Avoid_: raw stats, unscaled stats

@@ -7,6 +7,7 @@ using RaidBridge.Domain.GreatHall;
 using RaidBridge.Domain.Missions;
 using RaidBridge.Domain.Relics;
 using RaidBridge.Domain.Snapshots;
+using RaidBridge.Domain.Stages;
 using RaidBridge.Domain.Stats;
 
 namespace RaidBridge.Export.Snapshots;
@@ -235,6 +236,15 @@ internal static class SnapshotJson
 				json.WriteNull("missions");
 			}
 
+			if (snapshot.Stages is { } stages)
+			{
+				WriteStages(json, stages);
+			}
+			else
+			{
+				json.WriteNull("stages");
+			}
+
 			json.WriteEndObject();
 		}
 
@@ -286,6 +296,50 @@ internal static class SnapshotJson
 
 		json.WriteEndArray();
 		json.WriteEndObject();
+	}
+
+	/// <summary>Each Stage's result, a time or count the game doesn't hold written as null, and the time it was first won in UTC to the second.</summary>
+	private static void WriteStages(Utf8JsonWriter json, IReadOnlyList<StageResult> stages)
+	{
+		json.WriteStartArray("stages");
+		foreach (var stage in stages)
+		{
+			json.WriteStartObject();
+			json.WriteNumber("id", stage.Id);
+			json.WriteString("area", stage.Area);
+			json.WriteString("region", stage.Region);
+			json.WriteString("difficulty", stage.Difficulty);
+			json.WriteNumber("number", stage.Number);
+			json.WriteNumber("stars", stage.Stars);
+			if (stage.PassedAt is { } passedAt)
+			{
+				json.WriteString("passedAt", passedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+			}
+			else
+			{
+				json.WriteNull("passedAt");
+			}
+
+			WriteNumberOrNull(json, "bestTimeInSeconds", stage.BestTimeInSeconds);
+			WriteNumberOrNull(json, "bestTurns", stage.BestTurns);
+			json.WriteNumber("victories", stage.Victories);
+			json.WriteNumber("battles", stage.Battles);
+			json.WriteEndObject();
+		}
+
+		json.WriteEndArray();
+	}
+
+	private static void WriteNumberOrNull(Utf8JsonWriter json, string name, int? value)
+	{
+		if (value is { } held)
+		{
+			json.WriteNumber(name, held);
+		}
+		else
+		{
+			json.WriteNull(name);
+		}
 	}
 
 	/// <summary>One Affinity's or area's levels in the Great Hall, each stat's under its name.</summary>

@@ -384,6 +384,38 @@ public sealed class LiveSnapshotTests : IDisposable
 		});
 	}
 
+	/// <summary>
+	/// The Stages are written only for the campaign, the dungeons and Faction Wars, each once, sorted by id, with a number
+	/// that is the id's last three digits and a result whose parts agree: stars 0 to 3 and only on a Stage won, a first win
+	/// exactly when the Stage was won, no more victories than battles (https://github.com/ANicholasson/raid-bridge/issues/65).
+	/// The research read 288 campaign, 217 dungeon and 80 Faction Wars results on the main Account (2026-11-28), and the
+	/// Account never loses a result, so each area holds at least one.
+	/// </summary>
+	[Fact]
+	public void Reads_the_stages()
+	{
+		using var json = Snapshot();
+
+		var stages = json.RootElement.GetProperty("stages").EnumerateArray().ToList();
+		var ids = stages.Select(stage => stage.GetProperty("id").GetInt32()).ToList();
+		Assert.Equal(ids.Order(), ids);
+		Assert.Equal(ids.Count, ids.Distinct().Count());
+		Assert.Equal(["Dungeon", "Fractions", "Story"], stages.Select(stage => stage.GetProperty("area").GetString()).Distinct().Order());
+		Assert.All(stages, stage =>
+		{
+			var id = stage.GetProperty("id").GetInt32();
+			Assert.Equal(id % 1000, stage.GetProperty("number").GetInt32());
+			Assert.False(string.IsNullOrEmpty(stage.GetProperty("region").GetString()));
+			Assert.False(string.IsNullOrEmpty(stage.GetProperty("difficulty").GetString()));
+			var stars = stage.GetProperty("stars").GetInt32();
+			Assert.InRange(stars, 0, 3);
+			var won = stage.GetProperty("passedAt").ValueKind != JsonValueKind.Null;
+			Assert.True(won || stars == 0, $"Stage {id} has {stars} stars but was never won.");
+			var victories = stage.GetProperty("victories").GetInt32();
+			Assert.InRange(victories, 0, stage.GetProperty("battles").GetInt32());
+		});
+	}
+
 	public void Dispose()
 	{
 		Directory.Delete(_workingDirectory, recursive: true);

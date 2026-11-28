@@ -18,4 +18,5 @@ public enum OptionalSection
 	LiveArena,
 	SavedTeams,
 	Missions,
+	Stages,
 }

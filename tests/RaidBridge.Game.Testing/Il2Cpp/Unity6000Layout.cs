@@ -53,6 +53,7 @@ internal static class Unity6000Layout
 	public const byte BooleanTypeCode = 0x02;
 	public const byte Int32TypeCode = 0x08;
 	public const byte Int64TypeCode = 0x0A;
+	public const byte UInt64TypeCode = 0x0B;
 	public const byte DoubleTypeCode = 0x0D;
 	public const byte StringTypeCode = 0x0E;
 	public const byte ValueTypeTypeCode = 0x11;
