@@ -101,6 +101,10 @@ Read about ten minutes after the client started. One Ice Golem's Peak battle had
 
 **Doom Tower and Cursed City hold more than the main dictionary.** `DoomTowerData.BattleResultsByStageId` is a `Dictionary<int, Dictionary<BattleResultType, int>>`, outcomes only, no stars or times. It held 191 entries across three towers (`DoomTower1` `Normal` 1 to 29, `DoomTower2` `Normal` 1 to 120 plus a secret room and `Hard` 1, `DoomTower3` `Normal` 1 to 40), and its `StageIndicator` names the current floor per difficulty. So Doom Tower history outlives a rotation there, and only there. `CursedCityData.BattleResultsByStageId` (`Dictionary<int, List<CursedCityBattleResultsInfo>>`, results per condition) held 13 entries against the main dictionary's 9.
 
+**A Super Raid battle counts twice.** A second read about two hours later, after the maintainer had played, found the counts updated in place (Ice Golem's Peak 20 from 6 victories of 10 battles to 8 of 14; best time and turns unchanged) and 16 new entries. Every dungeon stage first cleared in between held exactly 2 victories, and Sand Devil's 12 held 8 of 8, while Faction Wars clears held 1. Older dungeon entries show it too: Fire Knight's Castle 17 holds 2 victories of 2, with `PassedAt` and `LastBattleTime` the same second. The maintainer had played in Super Raid mode, which spends double energy for double rewards. So `BattleResults` counts a Super Raid battle as two: inferred from these counts and the maintainer's account of the session, not traced in the code.
+
+**Only the best is kept.** No field holds each battle's time or turns, or the last battle's: `BestTimeInSeconds` and `BestTurns` are bests, `LastBattleTime` is when, not how long, and `BestBattleTime` is always empty. The last battle's length lives only on its result screen (`BattleFinishDialogState`) and, until the server takes it, in the client's queue of unsent results.
+
 ## Confirmed on the screen (2026-11-28)
 
 The maintainer compared these with the game's screens, and all matched:
