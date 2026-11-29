@@ -2,12 +2,12 @@
 
 Findings for https://github.com/ANicholasson/raid-bridge/issues/67: what the Game client holds about the Account's Doom Tower floors, the open tower and the current floor, for the `doomTower` section decided on https://github.com/ANicholasson/raid-bridge/issues/30 (2026-11-29). It builds on `docs/research/2026-11-stage-results.md`.
 
-Sources: the installed game's own files, `global-metadata.dat` and `GameAssembly.dll` at IL2CPP metadata v39 and Unity 6000.3.18f1, parsed with the vendored LibCpp2IL, and a disassembly of the getters named below. Then a read-only probe of the running Game client through the Linux adapter, logged in to the maintainer's main Account, read again after one win on the open tower's `Hard` floor 1 ("Live check" below). The maintainer checked the probe against the Doom Tower screen. The probe was throwaway code and isn't committed. Nothing here is pinned by the gated installed-files check yet.
+Sources: the installed game's own files, `global-metadata.dat` and `GameAssembly.dll` at IL2CPP metadata v39 and Unity 6000.3.18f1, parsed with the vendored LibCpp2IL, and a disassembly of the getters named below. Then a read-only probe of the running Game client through the Linux adapter, logged in to the maintainer's main Account, read again after one win on a difficulty not yet played in the open tower ("Live check" below). The maintainer checked the probe against the Doom Tower screen. The probe was throwaway code and isn't committed. Nothing here is pinned by the gated installed-files check yet.
 
 ## In short
 
-- **The Account's Doom Tower results are one dictionary of wins and losses per floor**, `UserDoomTowerData.BattleResultsByStageId`, with no stars, first-win date or best time. It held 191 floors across all three towers, 192 after one more win.
-- **The counts seem to add up every visit to a tower, across rotations.** On the open tower, floors 1 to 4 counted more battles there than in the main stage dictionary, which holds only this rotation's. That is inferred, not traced in the code (open question 1).
+- **The Account's Doom Tower results are one dictionary of wins and losses per floor**, `UserDoomTowerData.BattleResultsByStageId`, with no stars, first-win date or best time. It held floors from all three towers, and one more after a win.
+- **The counts seem to add up every visit to a tower, across rotations.** On the open tower, its first few floors counted more battles there than in the main stage dictionary, which holds only this rotation's. That is inferred, not traced in the code (open question 1).
 - **The open tower is the dynamic data's `OpenedRegion`**, and the user data says which rotation it belongs to.
 - **`StageIndicator` holds the stage last played per difficulty**, a stage id, not a floor number. After a win it stays on the floor won, not the next one. A difficulty not played in this rotation has none.
 - **Secret rooms are numbered 801 to 812** and placed by the static data's region lists like every other floor.
@@ -47,11 +47,11 @@ The game's wrapper is `UserWrapper.DoomTower` (`DoomTowerWrapper`). From its get
 3. otherwise the number of `LastPlayedStage()`;
 4. without one, the last floor of the open tower's list, not counting secret rooms, that `StageWrapper.IsOpened` passes.
 
-So the screen works the floor out each time, and only step 3 is a value the game holds. `StageIndicator` stays on the floor last fought, won or lost: after a win on `Hard` floor 1 it named floor 1, not floor 2 ("After a win" below). Which floor the `Hard` map then showed as current wasn't checked on the screen.
+So the screen works the floor out each time, and only step 3 is a value the game holds. `StageIndicator` stays on the floor last fought, won or lost: after a win it named the floor won, not the next one ("After a win" below). Which floor the `Hard` map then showed as current wasn't checked on the screen.
 
 ## Floors and secret rooms
 
-Doom Tower floors are numbered like every other Stage: `DoomTower1` to `3` are regions 701 to 703, so `7031040` is the third tower's floor 40 on `Normal`. Each tower has `Normal` and `Hard`, and each list holds 132 stages: floors 1 to 120, bosses on every tenth, and secret rooms 801 to 812.
+Doom Tower floors are numbered like every other Stage: `DoomTower1` to `3` are regions 701 to 703, so `7031010` is the third tower's floor 10 on `Normal`. Each tower has `Normal` and `Hard`, and each list holds 132 stages: floors 1 to 120, bosses on every tenth, and secret rooms 801 to 812.
 
 A Stage is a secret room when its `SecretChamber` (`DoomTowerSecretChamberData`, with an `OpenStageId`) is set. `Stage.SecretChamberCoefficient` is a constant 800: secret room *n* is numbered 800 + *n* and opens after floor 10*n* − 5, so after floors 5, 15, …, 115. `Stage.GetNumber` gives 802 for the second; the screen names it with `Id % 100`, "Secret Room 2". The name keys are `doom-tower-floor`, `doom-tower-boss` (a floor with a boss), `doom-tower-final-boss` and `doom-tower-secret-room`.
 
@@ -59,36 +59,26 @@ The static data's region lists (`Region.StageIdsByDifficulty`) list secret rooms
 
 ## Live check (2026-11-29)
 
-Read about six hours after the client started.
-
 - **Static data.** The three towers' `Normal` and `Hard` lists held 132 stages each. All 792 Doom Tower stages in `StagesById` were listed exactly once and agreed with `BuildStageId`'s formula. The settings name `DoomTower1` to `3` as the towers on offer, and a tower lasts 43,200 minutes, 30 days.
-- **The open tower.** `OpenedRegion`, `LastOpenedRegion` and `MaxOpenedRegion` were all `DoomTower3`, `PreviousOpenedRegion` was `DoomTower2`, and `Id` was 73, started 6 November 2026. The Account's `Id` and `LastUpdate` were the same, so its data is this rotation's.
-- **The current floor.** `StageIndicator` held only `Normal`: `7031040`, the third tower's floor 40, a boss, at 7 defeats and not won. `StartTimeByDifficulty` held only `Normal`, the same second as floor 1's first win this rotation. `SelectedDifficulty` was `Normal` and `MaxSeenDifficultyId` `Hard`. `SeenSecretChambers` was empty.
-- **`BattleResultsByStageId`** held 191 floors, each placed exactly once and agreeing with the formula, with no value its enum doesn't name:
-
-| Tower | Difficulty | Floors | Notes |
-| --- | --- | --- | --- |
-| `DoomTower1` | `Normal` | 1 to 29 | All won |
-| `DoomTower2` | `Normal` | 1 to 120, and secret room 2 | All won |
-| `DoomTower2` | `Hard` | 1 | One defeat |
-| `DoomTower3` | `Normal` | 1 to 40 | 39 won, 40 not |
-
-- **Against the main dictionary.** The main `BattleResultsByStageId` that `stages` reads held only `DoomTower3` `Normal` 1 to 40, and no Doom Tower floor `DoomTowerData` lacked. Floors 5 to 40 had the same counts in both. Floors 1 to 3 had 2 victories in `DoomTowerData` and 1 in the main dictionary, and floor 4 had 1 victory and 3 defeats against 1 victory. The main entries for 1 to 4 each had one win, first won and last fought the same second this rotation. So the extra battles were fought before this rotation: `DoomTowerData` seems to add up every visit to a tower, while the main dictionary holds this rotation's. That fits an earlier visit to the third tower that reached floor 4. It is inferred from these counts, not traced in the code.
+- **The open tower.** `OpenedRegion`, `LastOpenedRegion` and `MaxOpenedRegion` were all `DoomTower3`, `PreviousOpenedRegion` was `DoomTower2`. The Account's `Id` and `LastUpdate` were the same as the open tower's `Id` and `LastUpdateTime`, so its data is this rotation's.
+- **The current floor.** `StageIndicator` held only `Normal`: a boss floor of the open tower, lost and not yet won. `StartTimeByDifficulty` held only `Normal`, the same second as floor 1's first win this rotation. `SelectedDifficulty` was `Normal` and `MaxSeenDifficultyId` `Hard`. `SeenSecretChambers` was empty.
+- **`BattleResultsByStageId`** held floors of all three towers, on `Normal` and `Hard`, a secret room among them, each placed exactly once and agreeing with the formula, with no value its enum doesn't name. The history reaches back to the Account's first tower, and a floor tried and lost is held with its defeats.
+- **Against the main dictionary.** The main `BattleResultsByStageId` that `stages` reads held only the open tower's floors, and no Doom Tower floor `DoomTowerData` lacked. Most floors had the same counts in both, but the first few counted more battles in `DoomTowerData` than in the main dictionary, where each had one win, first won and last fought the same second this rotation. So the extra battles were fought before this rotation: `DoomTowerData` seems to add up every visit to a tower, while the main dictionary holds this rotation's. That fits an earlier, short visit to the same tower. It is inferred from these counts, not traced in the code.
 
 ### On the screen
 
-The maintainer checked the same day: the third tower is open, `Normal` stands at floor 40 with floors 1 to 39 won, and no secret room has been fought in this tower. Floors 1 and 2 matched. The first tower the Account saw was barely played, and the last full `Normal` tower was the previous one, which fits the history above: `DoomTower1` to floor 29, `DoomTower2` all 120 floors and a secret room, and a short earlier visit to `DoomTower3` behind the extra battles on its floors 1 to 4.
+The maintainer checked the same day: the open tower, the current `Normal` floor and the floors won below it, and that no secret room has been fought in this tower, all matched. The maintainer's recollection of earlier towers fits the history above, including the short earlier visit to the open tower behind the extra battles on its first floors.
 
 ### After a win
 
-The maintainer then won the open tower's `Hard` floor 1 once, and the probe read the client again. Only these changed:
+The maintainer then won one floor on `Hard`, not yet played in the open tower, and the probe read the client again. Only these changed:
 
-- `BattleResultsByStageId` gained `7032001` with one victory, 192 floors in all. The main dictionary gained the same stage: passed, 403 seconds, 149 turns, first won and last fought the same second.
-- `StageIndicator` gained `Hard` = `7032001`: **the floor won, not the next one**. With `Normal` on floor 40, a boss not yet won, the indicator is the floor last played either way.
+- `BattleResultsByStageId` gained that floor with one victory. The main dictionary gained the same stage: passed, with a best time and turns, first won and last fought the same second.
+- `StageIndicator` gained `Hard`, naming **the floor won, not the next one**. With `Normal` on a boss not yet won, the indicator is the floor last played either way.
 - `StartTimeByDifficulty` gained `Hard`, the second of that battle.
 - `SelectedDifficulty` went from `Normal` to `Hard`.
 
-`DoomTowerData` counted the win at once, the same as the main dictionary. Dates the client wrote itself came back as UTC and the server's as unspecified, as in the stage results research. The second tower's `Hard` floor 1 kept its one defeat.
+`DoomTowerData` counted the win at once, the same as the main dictionary. Dates the client wrote itself came back as UTC and the server's as unspecified, as in the stage results research. A `Hard` floor of an earlier tower kept its one defeat.
 
 ## Open questions for the build
 
