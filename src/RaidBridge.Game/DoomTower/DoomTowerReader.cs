@@ -24,10 +24,8 @@ internal static class DoomTowerReader
 	private const string AreaTypeId = "SharedModel.Meta.Stages.AreaTypeId";
 	private const string RegionTypeId = "SharedModel.Meta.Stages.RegionTypeId";
 	private const string DifficultyId = "SharedModel.Meta.Stages.DifficultyId";
-	private const string BattleResultType = "SharedModel.Battle.Core.Result.BattleResultType";
 	private const string SharedModelManager = "SharedModel.SharedModelManager";
 	private const string DynamicData = "SharedModel.Meta.DynamicData";
-	private const string Victory = "Victory";
 
 	/// <summary>The open tower, the last-played floors in the order of the game's difficulties, and each floor's result in the dictionary's order.</summary>
 	public static DoomTowerProgress Read(ManagedObject userWrapper, ManagedObject staticData)
@@ -38,11 +36,7 @@ internal static class DoomTowerReader
 			throw new GameDataException($"The game's {AreaTypeId} has no {DoomTowerArea}, the area the Snapshot writes the Doom Tower floors of.");
 		}
 
-		// A floor with no Victory count has 0 victories, but only while the game still names Victory: renamed, every floor would read 0.
-		if (!metadata.Enum(BattleResultType).Members.Any(member => member.Name == Victory))
-		{
-			throw new GameDataException($"The game's {BattleResultType} has no {Victory}, the battle result the Snapshot counts as victories.");
-		}
+		BattleCounts.RequireVictory(metadata);
 
 		var tower = userWrapper
 			.Object("Stages", "Client.Model.Gameplay.Stages.StageWrapper")
@@ -57,7 +51,7 @@ internal static class DoomTowerReader
 			.Select(indicator => LastPlayed(indicator.Key, indicator.Value, places))
 			.ToList();
 		var floors = tower
-			.Dictionary("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, System.Collections.Generic.Dictionary`2<{BattleResultType}, System.Int32>>")
+			.Dictionary("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, System.Collections.Generic.Dictionary`2<{BattleCounts.BattleResultType}, System.Int32>>")
 			.ByInt32Key()
 			.Select(result => Floor(result.Key, result.Value, places))
 			.ToList();
@@ -99,19 +93,8 @@ internal static class DoomTowerReader
 		var where = $"UserDoomTowerData.BattleResultsByStageId[{id}]";
 		var (place, number) = Placed(places, id, $"{where} is a result for Stage {id}", where);
 		var held = result.DictionaryOrNull() ?? throw new GameDataException($"{where} is null, where raid-bridge expects a System.Collections.Generic.Dictionary`2 of battle counts.");
-		var counts = Named(where, () => held
-			.ByEnumKey(BattleResultType)
-			.ToDictionary(count => count.Key.Name, count => count.Value.Int32().Where(value => value >= 0, "a count of 0 or more"), StringComparer.Ordinal));
-		var battles = counts.Values.Sum(count => (long)count);
-		return new(
-			id,
-			place.Region.Name,
-			place.Difficulty.Name,
-			number,
-			counts.GetValueOrDefault(Victory),
-			battles <= int.MaxValue
-				? (int)battles
-				: throw new GameDataException($"{where} counts {battles} battles, more than an int holds."));
+		var counts = Named(where, () => BattleCounts.Of(held, where));
+		return new(id, place.Region.Name, place.Difficulty.Name, number, counts.Victories, counts.Battles);
 	}
 
 	/// <summary>Stage <paramref name="id"/>'s place, which must be in the Doom Tower, and its number, once the place agrees with the id.</summary>
@@ -123,7 +106,7 @@ internal static class DoomTowerReader
 			throw new GameDataException($"{what}, which the static data places in {place.Area.Name}'s {place.Region.Name}, not the Doom Tower.");
 		}
 
-		return (place, Named(where, place.Check));
+		return (place, Named(where, place.CheckedNumber));
 	}
 
 	/// <summary>An error reading one floor names it, as <c>UserDoomTowerData.BattleResultsByStageId[7031010]</c>.</summary>

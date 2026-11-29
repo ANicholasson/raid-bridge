@@ -76,7 +76,7 @@ internal sealed class StagePlaces
 	/// <summary>
 	/// The place of Stage <paramref name="id"/>, which <paramref name="what"/> names, such as
 	/// <c>BattleResultsByStageId[1011003] is a result for Stage 1011003</c>; refused when <c>StagesById</c> doesn't hold
-	/// it or no region lists it. Its number and id aren't checked until <see cref="StagePlace.Check"/>.
+	/// it or no region lists it. Its number and id aren't checked until <see cref="StagePlace.CheckedNumber"/>.
 	/// </summary>
 	public StagePlace Of(int id, string what)
 	{

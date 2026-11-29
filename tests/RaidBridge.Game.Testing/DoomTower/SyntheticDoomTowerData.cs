@@ -23,7 +23,7 @@ public sealed record SyntheticDoomTowerData(
 	/// <summary>
 	/// An Account in the third tower, out of id order: on Normal its floor 1 won and lost, its secret room 1 won, and its
 	/// boss floor 10 tried and lost, last played; on Hard its floor 1 won, last played; and from the first tower, floor 1
-	/// on Normal won and boss floor 10 on Hard won after two losses.
+	/// on Normal won, boss floor 10 on Hard won after two losses, and secret room 1 on Hard won.
 	/// </summary>
 	public static SyntheticDoomTowerData Default { get; } = new(
 		Results:
@@ -34,6 +34,7 @@ public sealed record SyntheticDoomTowerData(
 			new(7032001, [(Victory, 1)]),
 			new(7031801, [(Victory, 1)]),
 			new(7012010, [(Victory, 1), (Defeat, 2)]),
+			new(7012801, [(Victory, 1)]),
 		],
 		StageIndicator: [(Normal, 7031010), (Hard, 7032001)],
 		OpenedRegion: DoomTower3);

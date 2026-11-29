@@ -14,7 +14,7 @@ internal sealed record StagePlace(int Id, GameEnumMember Area, GameEnumMember Re
 	/// <c>StaticStageData.BuildStageId</c> (RVA 0x2CA8660) builds from that area, region, difficulty and number, so a game
 	/// update that changes how ids are built, or a region list that disagrees with its ids, is refused rather than written.
 	/// </summary>
-	public int Check()
+	public int CheckedNumber()
 	{
 		_ = Stage.Object(StageClass).Int32("Id").Where(value => value == Id, $"the id StagesById keeps it under, {Id}");
 		var number = Id % 1000;

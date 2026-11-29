@@ -36,6 +36,7 @@ public sealed class DoomTowerReadingTests : IDisposable
 					new(7032001, "DoomTower3", "Hard", 1, 1, 1),
 					new(7031801, "DoomTower3", "Normal", 801, 1, 1),
 					new(7012010, "DoomTower1", "Hard", 10, 1, 3),
+					new(7012801, "DoomTower1", "Hard", 801, 1, 1),
 				]),
 			DoomTower(_game),
 			strict: true);

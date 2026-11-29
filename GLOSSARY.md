@@ -172,7 +172,7 @@ One battle of the campaign, a dungeon or a Faction Wars crypt at one difficulty,
 _Avoid_: level, floor, battle (for a Stage)
 
 **Doom Tower floor**:
-One Stage of a Doom Tower, a floor or a secret room, at one difficulty, Normal or Hard, such as the third tower's floor 10 on Hard. The game numbers a tower's floors 1 to 120 and its secret rooms 801 to 812, and keeps them as stages of its own Doom Tower area, apart from a Stage here. Three towers take turns to open, each for 30 days, a rotation.
+One battle of a Doom Tower, a floor or a secret room, at one difficulty, Normal or Hard, such as the third tower's floor 10 on Hard. The game numbers a tower's floors 1 to 120 and its secret rooms 801 to 812, and keeps each as a stage of its own Doom Tower area, with a stage id, but it isn't a Stage here. Three towers take turns to open, each for 30 days, a rotation.
 _Avoid_: level, stage (alone, for a Doom Tower floor)
 
 **Base stats**:
