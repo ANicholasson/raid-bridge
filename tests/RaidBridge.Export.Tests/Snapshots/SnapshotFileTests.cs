@@ -30,6 +30,7 @@ public sealed class SnapshotFileTests : IDisposable
 		new([], []),
 		[],
 		[],
+		new(null, [], []),
 		[]);
 
 	private readonly string _directory = Directory.CreateTempSubdirectory("raid-bridge-export-").FullName;

@@ -282,8 +282,7 @@ public sealed class StageReadingTests : IDisposable
 		var account = game.Source().Read();
 		Assert.Null(account.Stages);
 		Assert.NotEmpty(account.Champions);
-		var problem = Assert.Single(account.Problems);
-		Assert.Equal(OptionalSection.Stages, problem.Section);
-		return problem.Message;
+		// The Stages and the Doom Tower share the static data's region lists and the game's enums, so a refusal there costs both.
+		return Assert.Single(account.Problems, problem => problem.Section == OptionalSection.Stages).Message;
 	}
 }

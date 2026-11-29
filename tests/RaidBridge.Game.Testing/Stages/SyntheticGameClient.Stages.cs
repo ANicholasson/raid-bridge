@@ -1,3 +1,4 @@
+using RaidBridge.Game.Testing.DoomTower;
 using RaidBridge.Game.Testing.Il2Cpp;
 using RaidBridge.Game.Testing.Stages;
 using static RaidBridge.Game.Testing.Il2Cpp.Unity6000Layout;
@@ -12,11 +13,11 @@ public sealed partial class SyntheticGameClient
 
 	/// <summary>
 	/// UserWrapper's Stages, whose read-only base class declares the StageData, a UserStageData holding
-	/// BattleResultsByStageId, each Stage's StageStats by its id; System.DateTime, reached through its TypeInfo slot; and
+	/// BattleResultsByStageId, each Stage's StageStats by its id, and the DoomTowerData; System.DateTime, reached through its TypeInfo slot; and
 	/// the static data's StageData, whose AreasById holds each area's regions, each listing its Stage ids by difficulty,
 	/// and whose StagesById holds each Stage.
 	/// </summary>
-	private void LayOutTheStages(ulong userWrapperObject, SyntheticStageData stageData)
+	private void LayOutTheStages(ulong userWrapperObject, SyntheticStageData stageData, SyntheticDoomTowerData doomTowerData)
 	{
 		const string AreaTypeId = $"{StageNamespace}.AreaTypeId";
 		const string RegionTypeId = $"{StageNamespace}.RegionTypeId";
@@ -52,7 +53,8 @@ public sealed partial class SyntheticGameClient
 			"UserStageData",
 			systemObject,
 			"System.Object",
-			("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, {StageNamespace}.StageStats>", GenericInstanceTypeCode, 0x18));
+			("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, {StageNamespace}.StageStats>", GenericInstanceTypeCode, 0x18),
+			("DoomTowerData", $"{StageNamespace}.UserDoomTowerData", ClassTypeCode, 0x20));
 		var updatableUserStageData = Declare("Client.Model.Gameplay.Stages.Data", "UpdatableUserStageData", userStageData, $"{StageNamespace}.UserStageData");
 		var stageWrapperReadOnly = Declare(
 			"Client.Model.Gameplay.Stages",
@@ -89,8 +91,9 @@ public sealed partial class SyntheticGameClient
 
 			return ((ulong)result.Id, stats);
 		})]);
-		var userStageDataObject = _runtime.Object(updatableUserStageData, 0x20);
+		var userStageDataObject = _runtime.Object(updatableUserStageData, 0x28);
 		Slot($"{StageNamespace}.UserStageData.BattleResultsByStageId", userStageDataObject + 0x18, results);
+		Slot($"{StageNamespace}.UserStageData.DoomTowerData", userStageDataObject + 0x20, LayOutTheDoomTower(doomTowerData));
 		var stageWrapperObject = _runtime.Object(stageWrapper, 0x18);
 		_heap.Pointer(stageWrapperObject + 0x10, userStageDataObject);
 		Slot("Client.Model.Guard.UserWrapper.Stages", userWrapperObject + 0x80, stageWrapperObject);

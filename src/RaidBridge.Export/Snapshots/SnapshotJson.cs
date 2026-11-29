@@ -3,6 +3,7 @@ using System.Text.Json;
 using RaidBridge.Domain.Arena;
 using RaidBridge.Domain.Artifacts;
 using RaidBridge.Domain.Champions;
+using RaidBridge.Domain.DoomTower;
 using RaidBridge.Domain.GreatHall;
 using RaidBridge.Domain.Missions;
 using RaidBridge.Domain.Relics;
@@ -245,6 +246,15 @@ internal static class SnapshotJson
 				json.WriteNull("stages");
 			}
 
+			if (snapshot.DoomTower is { } doomTower)
+			{
+				WriteDoomTower(json, doomTower);
+			}
+			else
+			{
+				json.WriteNull("doomTower");
+			}
+
 			json.WriteEndObject();
 		}
 
@@ -328,6 +338,40 @@ internal static class SnapshotJson
 		}
 
 		json.WriteEndArray();
+	}
+
+	/// <summary>The open tower or null, each last-played floor, and each floor's result.</summary>
+	private static void WriteDoomTower(Utf8JsonWriter json, DoomTowerProgress doomTower)
+	{
+		json.WriteStartObject("doomTower");
+		json.WriteString("openTower", doomTower.OpenTower);
+		json.WriteStartArray("lastPlayed");
+		foreach (var floor in doomTower.LastPlayed)
+		{
+			json.WriteStartObject();
+			json.WriteNumber("id", floor.Id);
+			json.WriteString("region", floor.Region);
+			json.WriteString("difficulty", floor.Difficulty);
+			json.WriteNumber("number", floor.Number);
+			json.WriteEndObject();
+		}
+
+		json.WriteEndArray();
+		json.WriteStartArray("floors");
+		foreach (var floor in doomTower.Floors)
+		{
+			json.WriteStartObject();
+			json.WriteNumber("id", floor.Id);
+			json.WriteString("region", floor.Region);
+			json.WriteString("difficulty", floor.Difficulty);
+			json.WriteNumber("number", floor.Number);
+			json.WriteNumber("victories", floor.Victories);
+			json.WriteNumber("battles", floor.Battles);
+			json.WriteEndObject();
+		}
+
+		json.WriteEndArray();
+		json.WriteEndObject();
 	}
 
 	private static void WriteNumberOrNull(Utf8JsonWriter json, string name, int? value)

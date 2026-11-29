@@ -356,6 +356,16 @@ public class InstalledGameTests
 		{ "SharedModel.Meta.Stages.Region", "Id", "SharedModel.Meta.Stages.RegionTypeId", false },
 		{ "SharedModel.Meta.Stages.Region", "StageIdsByDifficulty", "System.Collections.Generic.Dictionary`2<SharedModel.Meta.Stages.DifficultyId, System.Collections.Generic.List`1<System.Int32>>", false },
 		{ "SharedModel.Meta.Stages.Stage", "Id", "System.Int32", false },
+		// The Doom Tower (https://github.com/ANicholasson/raid-bridge/issues/70), on the routes the Doom Tower research found
+		// (docs/research/2026-11-doom-tower.md): the Account's floors and last-played floors in UserStageData's
+		// DoomTowerData, and the open tower in the dynamic data, a static root of its own on SharedModelManager.
+		{ "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData", "DoomTowerData", "SharedModel.Meta.Stages.UserDoomTowerData", false },
+		{ "SharedModel.Meta.Stages.UserDoomTowerData", "BattleResultsByStageId", "System.Collections.Generic.Dictionary`2<System.Int32, System.Collections.Generic.Dictionary`2<SharedModel.Battle.Core.Result.BattleResultType, System.Int32>>", false },
+		{ "SharedModel.Meta.Stages.UserDoomTowerData", "StageIndicator", "System.Collections.Generic.Dictionary`2<SharedModel.Meta.Stages.DifficultyId, System.Int32>", false },
+		{ "SharedModel.SharedModelManager", "DynamicData", "SharedModel.Meta.DynamicData", true },
+		{ "SharedModel.Meta.DynamicData", "StageData", "SharedModel.Meta.Stages.DynamicStageData", false },
+		{ "SharedModel.Meta.Stages.DynamicStageData", "DoomTowerData", "SharedModel.Meta.Stages.Entities.DoomTowerData", false },
+		{ "SharedModel.Meta.Stages.Entities.DoomTowerData", "OpenedRegion", "System.Nullable`1<SharedModel.Meta.Stages.RegionTypeId>", false },
 		// What decides whether the screen shows an unfinished battle's progress from the clan's Clan Boss data instead.
 		{ "SharedModel.Meta.Quests.Data.QuestState", "AdvancedDailyTypeId", "System.Nullable`1<SharedModel.Meta.AdvancedDaily.AdvancedDailyTypeId>", false },
 		{ "SharedModel.Meta.Quests.Completions.QuestCompletionByBattle", "AllowDifferentAlliances", "System.Nullable`1<System.Boolean>", false },
@@ -590,6 +600,11 @@ public class InstalledGameTests
 		{ "SharedModel.Battle.Core.Result.BattleResultType", "Victory", 1 },
 		{ "SharedModel.Battle.Core.Result.BattleResultType", "Defeat", 2 },
 		{ "SharedModel.Battle.Core.Result.BattleResultType", "Draw", 3 },
+		// The Doom Tower (https://github.com/ANicholasson/raid-bridge/issues/70): its area and the three towers.
+		{ "SharedModel.Meta.Stages.AreaTypeId", "DoomTower", 7 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "DoomTower1", 701 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "DoomTower2", 702 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "DoomTower3", 703 },
 		// Relics (https://github.com/ANicholasson/raid-bridge/issues/7): the rank's first and last members, and the socket
 		// shapes'. At v39 neither enum declares a member for 0.
 		{ "SharedModel.Meta.Relics.StaticData.RelicRank", "Rank1", 1 },
@@ -606,6 +621,7 @@ public class InstalledGameTests
 		"SharedModel.Meta.Heroes.BattleStats",
 		"SharedModel.Meta.Heroes.HeroesAiPreset",
 		"System.DateTime",
+		"SharedModel.SharedModelManager",
 	};
 
 	/// <summary>Classes the path reaches through a base class or an interface-typed field, not a field of their own type.</summary>

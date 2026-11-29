@@ -19,4 +19,5 @@ public enum OptionalSection
 	SavedTeams,
 	Missions,
 	Stages,
+	DoomTower,
 }

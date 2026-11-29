@@ -2,6 +2,7 @@ using RaidBridge.Domain.Accounts;
 using RaidBridge.Domain.Arena;
 using RaidBridge.Domain.Artifacts;
 using RaidBridge.Domain.Champions;
+using RaidBridge.Domain.DoomTower;
 using RaidBridge.Domain.FactionGuardians;
 using RaidBridge.Domain.GreatHall;
 using RaidBridge.Domain.Missions;
@@ -14,8 +15,8 @@ namespace RaidBridge.Domain.Snapshots;
 
 /// <summary>
 /// Everything raid-bridge read from one Account at one moment. The Account id is in it only as its hash, the
-/// Champions, the Unworn Artifacts, the Unworn Relics, the Relic stones in no socket and the Stages are sorted by id, and the
-/// Resources, Shards, Items, the Great Hall, its Area Bonuses, the Faction Guardians and the Missions keep the game's order, and the Saved teams the order the game's team screens show them, so two Snapshots diff
+/// Champions, the Unworn Artifacts, the Unworn Relics, the Relic stones in no socket, the Stages and the Doom Tower floors are sorted by id, and the
+/// Resources, Shards, Items, the Great Hall, its Area Bonuses, the Faction Guardians, the Missions and the Doom Tower's last-played floors keep the game's order, and the Saved teams the order the game's team screens show them, so two Snapshots diff
 /// cleanly. A part raid-bridge couldn't read is null, and its Problem says why (ADR-0006).
 /// </summary>
 public sealed record Snapshot(
@@ -41,4 +42,5 @@ public sealed record Snapshot(
 	MissionGroups? Missions,
 	IReadOnlyList<SavedTeam>? SavedTeams,
 	IReadOnlyList<StageResult>? Stages,
+	DoomTowerProgress? DoomTower,
 	IReadOnlyList<Problem> Problems);
