@@ -171,6 +171,10 @@ _Avoid_: recommended quest, quest (for a Mission)
 One battle of the campaign, a dungeon or a Faction Wars crypt at one difficulty, as the game numbers it, such as Dragon's Lair 20 or the campaign's chapter 12, Stage 7 on Brutal. The screen's Nightmare is the game's Insane, and a dungeon's or crypt's normal mode is the game's None. The game keeps the Arena's, the Clan Boss's and other modes' battles as stages too, but a Stage here means one of those three.
 _Avoid_: level, floor, battle (for a Stage)
 
+**Doom Tower floor**:
+One Stage of a Doom Tower, a floor or a secret room, at one difficulty, Normal or Hard, such as the third tower's floor 10 on Hard. The game numbers a tower's floors 1 to 120 and its secret rooms 801 to 812, and keeps them as stages of its own Doom Tower area, apart from a Stage here. Three towers take turns to open, each for 30 days, a rotation.
+_Avoid_: level, stage (alone, for a Doom Tower floor)
+
 **Base stats**:
 A Champion's own stats at its rank, level and ascension, before any bonus: the white numbers on the champion screen. Two Champions of one type, rank and level can differ by ascension. <!-- (https://github.com/ANicholasson/raid-bridge/pull/6) -->
 _Avoid_: raw stats, unscaled stats

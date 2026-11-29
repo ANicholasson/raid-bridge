@@ -30,7 +30,8 @@ public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Resu
 
 	/// <summary>
 	/// The static data's areas: the campaign's Region1 at Normal and Insane, Dragon's Lair at None and Hard, the Banner
-	/// Lords' crypt at None and Hard, and one region each of the Arena, the Clan Boss and the Doom Tower.
+	/// Lords' crypt at None and Hard, one region each of the Arena and the Clan Boss, and two Doom Tower regions at Normal
+	/// and Hard, each with a floor, a boss floor and, on Normal, secret room 1.
 	/// </summary>
 	public static IReadOnlyList<SyntheticArea> StaticAreas { get; } =
 	[
@@ -39,7 +40,11 @@ public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Resu
 		new(Arena, [new(301, new Dictionary<int, IReadOnlyList<int>> { [None] = [3019001] })]),
 		new(AllianceBoss, [new(401, new Dictionary<int, IReadOnlyList<int>> { [None] = [4019001] })]),
 		new(Fractions, [new(501, new Dictionary<int, IReadOnlyList<int>> { [None] = [5019001, 5019002], [Hard] = [5012001] })]),
-		new(DoomTower, [new(701, new Dictionary<int, IReadOnlyList<int>> { [Normal] = [7011001] })]),
+		new(DoomTower,
+		[
+			new(701, new Dictionary<int, IReadOnlyList<int>> { [Normal] = [7011001, 7011002, 7011010, 7011801], [Hard] = [7012001, 7012010] }),
+			new(703, new Dictionary<int, IReadOnlyList<int>> { [Normal] = [7031001, 7031002, 7031010, 7031801], [Hard] = [7032001, 7032002] }),
+		]),
 	];
 
 	/// <summary>Every Stage the static areas list, as StagesById holds them.</summary>

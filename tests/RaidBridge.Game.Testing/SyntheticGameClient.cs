@@ -8,6 +8,7 @@ using RaidBridge.Game.Testing.Accounts;
 using RaidBridge.Game.Testing.Arena;
 using RaidBridge.Game.Testing.Artifacts;
 using RaidBridge.Game.Testing.Champions;
+using RaidBridge.Game.Testing.DoomTower;
 using RaidBridge.Game.Testing.FactionGuardians;
 using RaidBridge.Game.Testing.GreatHall;
 using RaidBridge.Game.Testing.Il2Cpp;
@@ -26,7 +27,7 @@ namespace RaidBridge.Game.Testing;
 /// the heroes of a <see cref="SyntheticHeroData"/>, the Artifacts of a <see cref="SyntheticArtifactData"/>, the Relics
 /// of a <see cref="SyntheticRelicData"/>, the Resources, Shards and Items of a <see cref="SyntheticResourceData"/>, the Great Hall of a
 /// <see cref="SyntheticGreatHallData"/> with its Area Bonuses, the Faction Guardians of a <see cref="SyntheticGuardianData"/>, the Classic,
-/// Tag and Live Arena of a <see cref="SyntheticArenaData"/>, the quests of a <see cref="SyntheticMissionData"/> and the Stage results of a <see cref="SyntheticStageData"/> among them, and a matching description of its metadata. Every id
+/// Tag and Live Arena of a <see cref="SyntheticArenaData"/>, the quests of a <see cref="SyntheticMissionData"/> and the Stage results of a <see cref="SyntheticStageData"/> and the Doom Tower of a <see cref="SyntheticDoomTowerData"/> among them, and a matching description of its metadata. Every id
 /// and name is synthetic (spec #20). The methods that break it stand for what a game update or a bad read can do.
 /// Each feature's layout, and the methods that break it, are in a partial file in that feature's folder.
 /// </summary>
@@ -73,7 +74,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticGuardianData guardianData,
 		SyntheticArenaData arenaData,
 		SyntheticMissionData missionData,
-		SyntheticStageData stageData)
+		SyntheticStageData stageData,
+		SyntheticDoomTowerData doomTowerData)
 	{
 		Directory = System.IO.Directory.CreateTempSubdirectory("raid-bridge-client-").FullName;
 		var gameAssembly = WriteInstallFolder(Directory, ThisBuild);
@@ -82,7 +84,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		_heap = new SyntheticHeap(Memory, 0x2_0000_0000, 0x40000);
 		_runtime = new SyntheticRuntime(_heap);
 		_metadata = new SyntheticMetadata(new GameVersions(39, unityVersion));
-		LayOutTheAccount(userId, userIdOnUser, heroData, artifactData, relicData, resourceData, accountData, greatHallData, guardianData, arenaData, missionData, stageData);
+		LayOutTheAccount(userId, userIdOnUser, heroData, artifactData, relicData, resourceData, accountData, greatHallData, guardianData, arenaData, missionData, stageData, doomTowerData);
 	}
 
 	/// <summary>The install folder, holding GameAssembly.dll and the other files the reader looks for.</summary>
@@ -108,7 +110,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticGuardianData? guardianData = null,
 		SyntheticArenaData? arenaData = null,
 		SyntheticMissionData? missionData = null,
-		SyntheticStageData? stageData = null) =>
+		SyntheticStageData? stageData = null,
+		SyntheticDoomTowerData? doomTowerData = null) =>
 		new(
 			userId,
 			userIdOnUser,
@@ -122,7 +125,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 			guardianData ?? SyntheticGuardianData.Default,
 			arenaData ?? SyntheticArenaData.Default,
 			missionData ?? SyntheticMissionData.Default,
-			stageData ?? SyntheticStageData.Default);
+			stageData ?? SyntheticStageData.Default,
+			doomTowerData ?? SyntheticDoomTowerData.Default);
 
 	/// <summary>The reader over this Game client, as the command line makes it, with this game's metadata in place of the parsed files.</summary>
 	public ISnapshotSource Source(string? gameDirectory = null) =>
@@ -299,7 +303,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticGuardianData guardianData,
 		SyntheticArenaData arenaData,
 		SyntheticMissionData missionData,
-		SyntheticStageData stageData)
+		SyntheticStageData stageData,
+		SyntheticDoomTowerData doomTowerData)
 	{
 		// The loader moved the image from the base it prefers and wrote the new one into its headers.
 		_image.Bytes(ImageBase, GameAssemblyHeaders(ImageBase, ThisBuild));
@@ -380,7 +385,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		LayOutTheArena(userWrapperObject, arenaData);
 		LayOutTheRelics(userWrapperObject, relicData);
 		LayOutTheMissions(userWrapperObject, missionData);
-		LayOutTheStages(userWrapperObject, stageData);
+		LayOutTheStages(userWrapperObject, stageData, doomTowerData);
 	}
 
 	/// <summary>The class library's classes the reader looks into, and the game's enums, as the metadata declares them.</summary>
@@ -454,7 +459,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 			("GeneralPve", 1), ("Pvp", 2), ("Hydra", 3), ("Fractions", 4), ("DoomTower", 5), ("Chimera", 6), ("CooperationEventWorldBoss", 7), ("Siege", 8), ("IronTwins", 9), ("PotionKeeps", 10), ("ArtifactAscendAndMasteries", 11), ("EventDungeon", 12), ("ArtifactDungeons", 13));
 		_metadata.Enum(
 			"SharedModel.Meta.Stages.RegionTypeId",
-			("InDevelopment", -1), ("Region1", 101), ("Region6", 106), ("DragonsLair", 206), ("Arena", 301), ("AllianceBoss", 401), ("Fraction_BannerLords", 501), ("Arena3x3", 601), ("DoomTower1", 701));
+			("InDevelopment", -1), ("Region1", 101), ("Region6", 106), ("DragonsLair", 206), ("Arena", 301), ("AllianceBoss", 401), ("Fraction_BannerLords", 501), ("Arena3x3", 601), ("DoomTower1", 701), ("DoomTower2", 702), ("DoomTower3", 703));
 	}
 
 	/// <summary>

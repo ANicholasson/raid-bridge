@@ -416,6 +416,43 @@ public sealed class LiveSnapshotTests : IDisposable
 		});
 	}
 
+	/// <summary>
+	/// The Doom Tower's floors are each once, sorted by id, each a floor 1 to 120 or a secret room 801 to 812 of one of
+	/// the three towers on Normal or Hard, with no more victories than battles; the open tower, when there is one, is one
+	/// of the three; and each last-played floor is a floor of one of them, once per difficulty in the game's order
+	/// (https://github.com/ANicholasson/raid-bridge/issues/70).
+	/// </summary>
+	[Fact]
+	public void Reads_the_doom_tower()
+	{
+		using var json = Snapshot();
+
+		var doomTower = json.RootElement.GetProperty("doomTower");
+		string[] towers = ["DoomTower1", "DoomTower2", "DoomTower3"];
+		string[] difficulties = ["Normal", "Hard"];
+		var openTower = doomTower.GetProperty("openTower").GetString();
+		Assert.True(openTower is null || towers.Contains(openTower), $"The open tower is {openTower}.");
+		var floors = doomTower.GetProperty("floors").EnumerateArray().ToList();
+		var ids = floors.Select(floor => floor.GetProperty("id").GetInt32()).ToList();
+		Assert.Equal(ids.Order(), ids);
+		Assert.Equal(ids.Count, ids.Distinct().Count());
+		Assert.All(floors, floor =>
+		{
+			var id = floor.GetProperty("id").GetInt32();
+			var number = floor.GetProperty("number").GetInt32();
+			Assert.Equal(id % 1000, number);
+			Assert.True(number is (>= 1 and <= 120) or (>= 801 and <= 812), $"Floor {id} has the number {number}.");
+			Assert.Contains(floor.GetProperty("region").GetString(), towers);
+			Assert.Contains(floor.GetProperty("difficulty").GetString(), difficulties);
+			Assert.InRange(floor.GetProperty("victories").GetInt32(), 0, floor.GetProperty("battles").GetInt32());
+		});
+		var lastPlayed = doomTower.GetProperty("lastPlayed").EnumerateArray().ToList();
+		Assert.Equal(
+			difficulties.Where(difficulty => lastPlayed.Any(floor => floor.GetProperty("difficulty").GetString() == difficulty)),
+			lastPlayed.Select(floor => floor.GetProperty("difficulty").GetString()));
+		Assert.All(lastPlayed, floor => Assert.Contains(floor.GetProperty("region").GetString(), towers));
+	}
+
 	public void Dispose()
 	{
 		Directory.Delete(_workingDirectory, recursive: true);
