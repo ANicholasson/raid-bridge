@@ -3,6 +3,7 @@ using System.Text.Json;
 using RaidBridge.Domain.Arena;
 using RaidBridge.Domain.Artifacts;
 using RaidBridge.Domain.Champions;
+using RaidBridge.Domain.CursedCity;
 using RaidBridge.Domain.DoomTower;
 using RaidBridge.Domain.GreatHall;
 using RaidBridge.Domain.Missions;
@@ -255,6 +256,15 @@ internal static class SnapshotJson
 				json.WriteNull("doomTower");
 			}
 
+			if (snapshot.CursedCity is { } cursedCity)
+			{
+				WriteCursedCity(json, cursedCity);
+			}
+			else
+			{
+				json.WriteNull("cursedCity");
+			}
+
 			json.WriteEndObject();
 		}
 
@@ -321,15 +331,7 @@ internal static class SnapshotJson
 			json.WriteString("difficulty", stage.Difficulty);
 			json.WriteNumber("number", stage.Number);
 			json.WriteNumber("stars", stage.Stars);
-			if (stage.PassedAt is { } passedAt)
-			{
-				json.WriteString("passedAt", passedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
-			}
-			else
-			{
-				json.WriteNull("passedAt");
-			}
-
+			WriteTimeOrNull(json, "passedAt", stage.PassedAt);
 			WriteNumberOrNull(json, "bestTimeInSeconds", stage.BestTimeInSeconds);
 			WriteNumberOrNull(json, "bestTurns", stage.BestTurns);
 			json.WriteNumber("victories", stage.Victories);
@@ -372,6 +374,72 @@ internal static class SnapshotJson
 
 		json.WriteEndArray();
 		json.WriteEndObject();
+	}
+
+	/// <summary>
+	/// The rotation, its start in UTC to the second or null, and each Cursed City stage with its active condition, this
+	/// rotation's result or null, and its counts under each condition.
+	/// </summary>
+	private static void WriteCursedCity(Utf8JsonWriter json, CursedCityProgress cursedCity)
+	{
+		json.WriteStartObject("cursedCity");
+		json.WriteStartObject("rotation");
+		json.WriteNumber("revision", cursedCity.Rotation.Revision);
+		WriteTimeOrNull(json, "startedAt", cursedCity.Rotation.StartedAt);
+		json.WriteEndObject();
+		json.WriteStartArray("stages");
+		foreach (var stage in cursedCity.Stages)
+		{
+			json.WriteStartObject();
+			json.WriteNumber("id", stage.Id);
+			json.WriteString("region", stage.Region);
+			json.WriteString("difficulty", stage.Difficulty);
+			json.WriteNumber("number", stage.Number);
+			json.WriteNumber("activeCondition", stage.ActiveCondition);
+			if (stage.ThisRotation is { } result)
+			{
+				json.WriteStartObject("thisRotation");
+				WriteTimeOrNull(json, "passedAt", result.PassedAt);
+				WriteNumberOrNull(json, "bestTimeInSeconds", result.BestTimeInSeconds);
+				WriteNumberOrNull(json, "bestTurns", result.BestTurns);
+				json.WriteNumber("victories", result.Victories);
+				json.WriteNumber("battles", result.Battles);
+				json.WriteEndObject();
+			}
+			else
+			{
+				json.WriteNull("thisRotation");
+			}
+
+			json.WriteStartArray("conditions");
+			foreach (var condition in stage.Conditions)
+			{
+				json.WriteStartObject();
+				json.WriteNumber("condition", condition.Condition);
+				json.WriteNumber("victories", condition.Victories);
+				json.WriteNumber("battles", condition.Battles);
+				json.WriteEndObject();
+			}
+
+			json.WriteEndArray();
+			json.WriteEndObject();
+		}
+
+		json.WriteEndArray();
+		json.WriteEndObject();
+	}
+
+	/// <summary>A time in ISO 8601 UTC to the second, as <c>capturedAt</c> is, or null when there is none.</summary>
+	private static void WriteTimeOrNull(Utf8JsonWriter json, string name, DateTimeOffset? value)
+	{
+		if (value is { } held)
+		{
+			json.WriteString(name, held.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+		}
+		else
+		{
+			json.WriteNull(name);
+		}
 	}
 
 	private static void WriteNumberOrNull(Utf8JsonWriter json, string name, int? value)

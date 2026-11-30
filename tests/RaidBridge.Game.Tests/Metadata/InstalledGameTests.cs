@@ -366,6 +366,22 @@ public class InstalledGameTests
 		{ "SharedModel.Meta.DynamicData", "StageData", "SharedModel.Meta.Stages.DynamicStageData", false },
 		{ "SharedModel.Meta.Stages.DynamicStageData", "DoomTowerData", "SharedModel.Meta.Stages.Entities.DoomTowerData", false },
 		{ "SharedModel.Meta.Stages.Entities.DoomTowerData", "OpenedRegion", "System.Nullable`1<SharedModel.Meta.Stages.RegionTypeId>", false },
+		// Cursed City (https://github.com/ANicholasson/raid-bridge/issues/75), on the routes the Cursed City research found
+		// (docs/research/2026-11-cursed-city.md): this rotation's results in UserStageData's BattleResultsByStageId, above;
+		// the Account's counts per condition in UserStageData's CursedCityData; the rotation in the dynamic data; and each
+		// stage's own conditions in the static data, whose ids alone are read.
+		{ "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData", "CursedCityData", "SharedModel.Meta.CursedCity.User.UserCursedCityData", false },
+		{ "SharedModel.Meta.CursedCity.User.UserCursedCityData", "Revision", "System.Int64", false },
+		{ "SharedModel.Meta.CursedCity.User.UserCursedCityData", "BattleResultsByStageId", "System.Collections.Generic.Dictionary`2<System.Int32, System.Collections.Generic.List`1<SharedModel.Meta.CursedCity.User.CursedCityBattleResultsInfo>>", false },
+		{ "SharedModel.Meta.CursedCity.User.CursedCityBattleResultsInfo", "ConditionId", "System.Int32", false },
+		{ "SharedModel.Meta.CursedCity.User.CursedCityBattleResultsInfo", "BattleResults", "System.Collections.Generic.Dictionary`2<SharedModel.Battle.Core.Result.BattleResultType, System.Int32>", false },
+		{ "SharedModel.Meta.Stages.DynamicStageData", "CursedCityData", "SharedModel.Meta.Stages.Entities.CursedCityData", false },
+		{ "SharedModel.Meta.Stages.Entities.CursedCityData", "Revision", "System.Int64", false },
+		{ "SharedModel.Meta.Stages.Entities.CursedCityData", "LastUpdateTime", "System.Nullable`1<System.DateTime>", false },
+		{ "SharedModel.Meta.Stages.Entities.CursedCityData", "ActiveConditionByStageId", "System.Collections.Generic.Dictionary`2<System.Int32, System.Int32>", false },
+		{ "SharedModel.Meta.Stages.Stage", "StartCondition", "SharedModel.Meta.Stages.StageStartCondition", false },
+		{ "SharedModel.Meta.Stages.StageStartCondition", "HeroConditions", "System.Collections.Generic.List`1<SharedModel.Meta.Stages.StageHeroCondition>", false },
+		{ "SharedModel.Meta.Stages.StageHeroCondition", "Id", "System.Nullable`1<System.Int32>", false },
 		// What decides whether the screen shows an unfinished battle's progress from the clan's Clan Boss data instead.
 		{ "SharedModel.Meta.Quests.Data.QuestState", "AdvancedDailyTypeId", "System.Nullable`1<SharedModel.Meta.AdvancedDaily.AdvancedDailyTypeId>", false },
 		{ "SharedModel.Meta.Quests.Completions.QuestCompletionByBattle", "AllowDifferentAlliances", "System.Nullable`1<System.Boolean>", false },
@@ -605,6 +621,13 @@ public class InstalledGameTests
 		{ "SharedModel.Meta.Stages.RegionTypeId", "DoomTower1", 701 },
 		{ "SharedModel.Meta.Stages.RegionTypeId", "DoomTower2", 702 },
 		{ "SharedModel.Meta.Stages.RegionTypeId", "DoomTower3", 703 },
+		// Cursed City (https://github.com/ANicholasson/raid-bridge/issues/75): its area, the four Districts and the main boss.
+		{ "SharedModel.Meta.Stages.AreaTypeId", "CursedCity", 10 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "CursedCityDistrict1", 1001 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "CursedCityDistrict2", 1002 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "CursedCityDistrict3", 1003 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "CursedCityDistrict4", 1004 },
+		{ "SharedModel.Meta.Stages.RegionTypeId", "CursedCityMainBoss", 1005 },
 		// Relics (https://github.com/ANicholasson/raid-bridge/issues/7): the rank's first and last members, and the socket
 		// shapes'. At v39 neither enum declares a member for 0.
 		{ "SharedModel.Meta.Relics.StaticData.RelicRank", "Rank1", 1 },

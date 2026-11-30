@@ -453,6 +453,52 @@ public sealed class LiveSnapshotTests : IDisposable
 		Assert.All(lastPlayed, floor => Assert.Contains(floor.GetProperty("region").GetString(), towers));
 	}
 
+	/// <summary>
+	/// Cursed City's stages are each once, sorted by id, each a stage 1 to 25 of a District or the main boss's 1 on Normal
+	/// or Hard, with an active condition 1 to 5, conditions each once, sorted, each 1 to 5, and no more victories than
+	/// battles; the rotation started in the 30 days before the capture, when the game holds its start
+	/// (https://github.com/ANicholasson/raid-bridge/issues/75).
+	/// </summary>
+	[Fact]
+	public void Reads_cursed_city()
+	{
+		using var json = Snapshot();
+
+		var cursedCity = json.RootElement.GetProperty("cursedCity");
+		var rotation = cursedCity.GetProperty("rotation");
+		Assert.True(rotation.GetProperty("revision").GetInt64() >= 1, "The rotation's revision is below 1.");
+		if (rotation.GetProperty("startedAt").ValueKind != JsonValueKind.Null)
+		{
+			var capturedAt = json.RootElement.GetProperty("capturedAt").GetDateTimeOffset();
+			Assert.InRange(rotation.GetProperty("startedAt").GetDateTimeOffset(), capturedAt.AddDays(-30), capturedAt);
+		}
+
+		string[] districts = ["CursedCityDistrict1", "CursedCityDistrict2", "CursedCityDistrict3", "CursedCityDistrict4"];
+		var stages = cursedCity.GetProperty("stages").EnumerateArray().ToList();
+		var ids = stages.Select(stage => stage.GetProperty("id").GetInt32()).ToList();
+		Assert.Equal(ids.Order(), ids);
+		Assert.Equal(ids.Count, ids.Distinct().Count());
+		Assert.All(stages, stage =>
+		{
+			var id = stage.GetProperty("id").GetInt32();
+			var number = stage.GetProperty("number").GetInt32();
+			Assert.Equal(id % 1000, number);
+			var region = stage.GetProperty("region").GetString();
+			Assert.True(districts.Contains(region) ? number is >= 1 and <= 25 : region == "CursedCityMainBoss" && number == 1, $"Stage {id} is {region}'s {number}.");
+			Assert.Contains(stage.GetProperty("difficulty").GetString(), (string[])["Normal", "Hard"]);
+			Assert.InRange(stage.GetProperty("activeCondition").GetInt32(), 1, 5);
+			if (stage.GetProperty("thisRotation") is { ValueKind: JsonValueKind.Object } result)
+			{
+				Assert.InRange(result.GetProperty("victories").GetInt32(), 0, result.GetProperty("battles").GetInt32());
+			}
+
+			var conditions = stage.GetProperty("conditions").EnumerateArray().Select(condition => condition.GetProperty("condition").GetInt32()).ToList();
+			Assert.Equal(conditions.Order().Distinct(), conditions);
+			Assert.All(conditions, condition => Assert.InRange(condition, 1, 5));
+			Assert.All(stage.GetProperty("conditions").EnumerateArray(), condition => Assert.InRange(condition.GetProperty("victories").GetInt32(), 0, condition.GetProperty("battles").GetInt32()));
+		});
+	}
+
 	public void Dispose()
 	{
 		Directory.Delete(_workingDirectory, recursive: true);

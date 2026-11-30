@@ -4,6 +4,7 @@ using RaidBridge.Domain.Accounts;
 using RaidBridge.Domain.Arena;
 using RaidBridge.Domain.Artifacts;
 using RaidBridge.Domain.Champions;
+using RaidBridge.Domain.CursedCity;
 using RaidBridge.Domain.DoomTower;
 using RaidBridge.Domain.Missions;
 using RaidBridge.Domain.Relics;
@@ -25,6 +26,7 @@ public partial class SnapshotFormatTests
 	private static readonly LiveArena NewLiveArena = new("BronzeI", 900, 0, 0);
 	private static readonly MissionGroups NoMissions = new([], []);
 	private static readonly DoomTowerProgress NoDoomTower = new(null, [], []);
+	private static readonly CursedCityProgress NoCursedCity = new(new(1, null), []);
 
 	/// <summary>A helmet that was ascended, a weapon with a Glyph, and a ring locked to a Faction. 0.06 is the nearest Fixed to it, 257698038 / 2^32.</summary>
 	private static readonly Artifact[] KnightWears =
@@ -160,6 +162,14 @@ public partial class SnapshotFormatTests
 					new(7031002, "DoomTower3", "Normal", 2, 0, 3),
 					new(7032001, "DoomTower3", "Hard", 1, 1, 1),
 				]),
+			new(
+				new(12, new DateTimeOffset(2026, 10, 27, 14, 15, 0, TimeSpan.Zero)),
+				[
+					new(10011001, "CursedCityDistrict1", "Normal", 1, 3, new(new DateTimeOffset(2026, 10, 28, 19, 2, 11, TimeSpan.Zero), 95, 31, 2, 2), [new(1, 1, 1), new(3, 2, 2)]),
+					new(10011002, "CursedCityDistrict1", "Normal", 2, 5, new(null, null, null, 0, 1), [new(5, 0, 1)]),
+					new(10012007, "CursedCityDistrict1", "Hard", 7, 2, null, [new(4, 1, 3)]),
+					new(10051001, "CursedCityMainBoss", "Normal", 1, 4, new(new DateTimeOffset(2026, 11, 3, 20, 41, 6, TimeSpan.Zero), 412, 58, 1, 1), [new(4, 1, 1)]),
+				]),
 			[]);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
@@ -170,7 +180,7 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_the_capture_time_in_utc()
 	{
-		var snapshot = new Snapshot(new DateTimeOffset(2026, 11, 1, 1, 40, 0, TimeSpan.FromHours(2)), AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, []);
+		var snapshot = new Snapshot(new DateTimeOffset(2026, 11, 1, 1, 40, 0, TimeSpan.FromHours(2)), AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, NoCursedCity, []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -181,7 +191,7 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_empty_resources_shards_items_great_hall_area_bonuses_and_faction_guardians_as_empty_objects()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, NoCursedCity, []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -190,13 +200,13 @@ public partial class SnapshotFormatTests
 
 	/// <summary>
 	/// An Arena with no league and no defence team is written with a null league and empty teams, and no Last attack
-	/// team as null, never left out, and so are no Saved teams, Missions with no group open or finished, no Stages, and a
-	/// Doom Tower with no tower open and no floor.
+	/// team as null, never left out, and so are no Saved teams, Missions with no group open or finished, no Stages, a
+	/// Doom Tower with no tower open and no floor, and a Cursed City rotation with no start and no stage.
 	/// </summary>
 	[Fact]
 	public void Writes_an_arena_and_missions_with_nothing_set_up()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, NoCursedCity, []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -235,6 +245,13 @@ public partial class SnapshotFormatTests
 			    "openTower": null,
 			    "lastPlayed": [],
 			    "floors": []
+			  },
+			  "cursedCity": {
+			    "rotation": {
+			      "revision": 1,
+			      "startedAt": null
+			    },
+			    "stages": []
 			  }
 			}
 
@@ -247,7 +264,7 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_no_live_arena_as_null()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, null, NoMissions, [], [], NoDoomTower, []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, null, NoMissions, [], [], NoDoomTower, NoCursedCity, []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -261,8 +278,8 @@ public partial class SnapshotFormatTests
 	[Fact]
 	public void Writes_the_sections_it_could_not_read_as_null_and_names_them_in_problems()
 	{
-		Problem[] problems = [new(OptionalSection.AreaBonuses, "The areas moved."), new(OptionalSection.LiveArena, "The leagues moved."), new(OptionalSection.SavedTeams, "The teams moved."), new(OptionalSection.Missions, "Mission 9102 has no text."), new(OptionalSection.Stages, "Stage 1011003 has 4 stars."), new(OptionalSection.DoomTower, "Stage 7031002 is on Normal, not Hard.")];
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], null, [], NoClassicArena, NoTagArena, null, null, null, null, null, problems);
+		Problem[] problems = [new(OptionalSection.AreaBonuses, "The areas moved."), new(OptionalSection.LiveArena, "The leagues moved."), new(OptionalSection.SavedTeams, "The teams moved."), new(OptionalSection.Missions, "Mission 9102 has no text."), new(OptionalSection.Stages, "Stage 1011003 has 4 stars."), new(OptionalSection.DoomTower, "Stage 7031002 is on Normal, not Hard."), new(OptionalSection.CursedCity, "Revision 11, but the rotation is 12.")];
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], null, [], NoClassicArena, NoTagArena, null, null, null, null, null, null, problems);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
@@ -293,6 +310,10 @@ public partial class SnapshotFormatTests
 			    {
 			      "section": "doomTower",
 			      "message": "Stage 7031002 is on Normal, not Hard."
+			    },
+			    {
+			      "section": "cursedCity",
+			      "message": "Revision 11, but the rotation is 12."
 			    }
 			  ],
 			  "account": {
@@ -300,25 +321,40 @@ public partial class SnapshotFormatTests
 			written,
 			StringComparison.Ordinal);
 		Assert.Contains("\"greatHall\": {},\n  \"areaBonuses\": null,\n  \"factionGuardians\": {}", written, StringComparison.Ordinal);
-		Assert.EndsWith("\"liveArena\": null,\n  \"savedTeams\": null,\n  \"missions\": null,\n  \"stages\": null,\n  \"doomTower\": null\n}\n", written, StringComparison.Ordinal);
+		Assert.EndsWith("\"liveArena\": null,\n  \"savedTeams\": null,\n  \"missions\": null,\n  \"stages\": null,\n  \"doomTower\": null,\n  \"cursedCity\": null\n}\n", written, StringComparison.Ordinal);
 	}
 
 	/// <summary>A Stage's first win is written in UTC to the second, as <c>capturedAt</c> is, whatever offset and fraction it holds.</summary>
 	[Fact]
 	public void Writes_when_a_stage_was_first_won_in_utc_to_the_second()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [new(1011001, "Story", "Region1", "Normal", 1, 3, new DateTimeOffset(2026, 7, 18, 1, 19, 20, 999, TimeSpan.FromHours(2)), 12, 6, 1, 1)], NoDoomTower, []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [new(1011001, "Story", "Region1", "Normal", 1, 3, new DateTimeOffset(2026, 7, 18, 1, 19, 20, 999, TimeSpan.FromHours(2)), 12, 6, 1, 1)], NoDoomTower, NoCursedCity, []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
 		Assert.Contains("\"passedAt\": \"2026-07-17T23:19:20Z\"", written, StringComparison.Ordinal);
 	}
 
+	/// <summary>A Cursed City stage's first win this rotation, and the rotation's start, are written in UTC to the second, as <c>capturedAt</c> is.</summary>
+	[Fact]
+	public void Writes_cursed_city_times_in_utc_to_the_second()
+	{
+		var cursedCity = new CursedCityProgress(
+			new(12, new DateTimeOffset(2026, 10, 27, 16, 15, 0, 500, TimeSpan.FromHours(2))),
+			[new(10011001, "CursedCityDistrict1", "Normal", 1, 3, new(new DateTimeOffset(2026, 10, 28, 1, 2, 11, 999, TimeSpan.FromHours(2)), 95, 31, 1, 1), [new(3, 1, 1)])]);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, cursedCity, []);
+
+		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
+
+		Assert.Contains("\"startedAt\": \"2026-10-27T14:15:00Z\"", written, StringComparison.Ordinal);
+		Assert.Contains("\"passedAt\": \"2026-10-27T23:02:11Z\"", written, StringComparison.Ordinal);
+	}
+
 	/// <summary>An amount the game holds as a fraction is written as held, never rounded.</summary>
 	[Fact]
 	public void Writes_a_resource_amount_exactly_as_the_game_holds_it()
 	{
-		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [new("Energy", 0.1 + 0.2)], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, []);
+		var snapshot = new Snapshot(DateTimeOffset.UnixEpoch, AccountIdHash.Of(new AccountId(1), new Salt(new byte[Salt.Length])), 1, 0, 0, new(1, 0, 0), [], [], [], [], [new("Energy", 0.1 + 0.2)], [], [], [], [], [], NoClassicArena, NoTagArena, NewLiveArena, NoMissions, [], [], NoDoomTower, NoCursedCity, []);
 
 		var written = Encoding.UTF8.GetString(SnapshotJson.Write(snapshot, new Generator("raid-bridge", "0.1.0")));
 
