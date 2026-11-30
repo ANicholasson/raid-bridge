@@ -175,6 +175,19 @@ _Avoid_: level, floor, battle (for a Stage)
 One battle of a Doom Tower, a floor or a secret room, at one difficulty, Normal or Hard, such as the third tower's floor 10 on Hard. The game numbers a tower's floors 1 to 120 and its secret rooms 801 to 812, and keeps each as a stage of its own Doom Tower area, with a stage id, but it isn't a Stage here. Three towers take turns to open, each for 30 days, a rotation.
 _Avoid_: level, stage (alone, for a Doom Tower floor)
 
+**Cursed City stage**:
+One battle of a District of Cursed City, or of its main boss, at one difficulty, Normal or Hard, such as the first District's stage 7 on Hard. The game numbers a District's stages 1 to 25 on each difficulty, and keeps each as a stage of its own Cursed City area, with a stage id, but it isn't a Stage here. <!-- (https://github.com/ANicholasson/raid-bridge/issues/75) -->
+_Avoid_: level, stage (alone, for a Cursed City stage)
+
+**District**:
+One of Cursed City's four map areas, each with its own Cursed City stages. The main boss is in none of them.
+
+**Condition**:
+A Cursed City stage's restriction on the team, such as Champions of five named Factions only. Each stage has five, numbered 1 to 5 within the stage, so condition 3 of one stage isn't condition 3 of another, and one of them is active in each rotation.
+
+**Rotation**:
+A 30-day period in which the game keeps one thing in place: in the Doom Tower, the tower open; in Cursed City, the condition active on each Cursed City stage. Cursed City's screen shows this rotation's results, and the game counts its rotations.
+
 **Base stats**:
 A Champion's own stats at its rank, level and ascension, before any bonus: the white numbers on the champion screen. Two Champions of one type, rank and level can differ by ascension. <!-- (https://github.com/ANicholasson/raid-bridge/pull/6) -->
 _Avoid_: raw stats, unscaled stats

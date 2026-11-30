@@ -4,7 +4,7 @@ namespace RaidBridge.Domain.Snapshots;
 
 /// <summary>
 /// The one use case: read the Account, hash its id with the player's salt, stamp the moment in UTC, and sort the
-/// Champions, the Unworn Artifacts, the Unworn Relics, the Relic stones in no socket, the Stages and the Doom Tower floors by id. The
+/// Champions, the Unworn Artifacts, the Unworn Relics, the Relic stones in no socket, the Stages, the Doom Tower floors and the Cursed City stages by id, and each Cursed City stage's conditions by condition. The
 /// Resources, Shards, Items, the Great Hall, its Area Bonuses, the Faction Guardians, the Missions and the Doom Tower's last-played floors keep the order the game gives them, and the Saved teams the order the game's team screens show them. The
 /// Problems are sorted by section, the order of the Snapshot's keys.
 /// </summary>
@@ -39,12 +39,15 @@ public sealed class TakeSnapshot(ISnapshotSource source, ISaltStore salts, TimeP
 			account.SavedTeams,
 			account.Stages is { } stages ? [.. stages.OrderBy(stage => stage.Id)] : null,
 			account.DoomTower is { } doomTower ? doomTower with { Floors = [.. doomTower.Floors.OrderBy(floor => floor.Id)] } : null,
+			account.CursedCity is { } cursedCity
+				? cursedCity with { Stages = [.. cursedCity.Stages.OrderBy(stage => stage.Id).Select(stage => stage with { Conditions = [.. stage.Conditions.OrderBy(condition => condition.Condition)] })] }
+				: null,
 			Problems(account));
 	}
 
 	/// <summary>
 	/// The source's Problems by section, once they agree with its sections: each Problem names a section it returned as
-	/// null, no section has two, and the Area Bonuses, the Saved teams, the Missions, the Stages and the Doom Tower are null only with one. The Live Arena may be null
+	/// null, no section has two, and the Area Bonuses, the Saved teams, the Missions, the Stages, the Doom Tower and Cursed City are null only with one. The Live Arena may be null
 	/// without one, since the game holds none for some Accounts. A source that breaks this has a bug, and a Snapshot that
 	/// said a section was empty when it failed, or failed when it was read, would hide it (code review, https://github.com/ANicholasson/raid-bridge/pull/58).
 	/// </summary>
@@ -64,6 +67,7 @@ public sealed class TakeSnapshot(ISnapshotSource source, ISaltStore salts, TimeP
 			(OptionalSection.Missions, account.Missions is null, false),
 			(OptionalSection.Stages, account.Stages is null, false),
 			(OptionalSection.DoomTower, account.DoomTower is null, false),
+			(OptionalSection.CursedCity, account.CursedCity is null, false),
 		})
 		{
 			if (sections.Contains(section) ? !isNull : isNull && !mayBeNull)

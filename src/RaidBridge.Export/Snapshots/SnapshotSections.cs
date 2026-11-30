@@ -15,6 +15,7 @@ public static class SnapshotSections
 			OptionalSection.Missions => "missions",
 			OptionalSection.Stages => "stages",
 			OptionalSection.DoomTower => "doomTower",
+			OptionalSection.CursedCity => "cursedCity",
 			_ => throw new ArgumentOutOfRangeException(nameof(section), section, "Not a section a Snapshot may write as null."),
 		};
 }
