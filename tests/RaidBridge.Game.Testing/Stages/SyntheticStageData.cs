@@ -4,11 +4,17 @@ namespace RaidBridge.Game.Testing.Stages;
 /// The Stage results a synthetic Game client holds, in the game's own terms
 /// (https://github.com/ANicholasson/raid-bridge/issues/65): <see cref="Results"/> are UserStageData's
 /// BattleResultsByStageId, laid out in the order given here; <see cref="Areas"/> are the static data's AreasById, each
-/// area's regions listing their Stage ids by difficulty; and <see cref="StageIds"/> are the ids StagesById holds. Areas,
+/// area's regions listing their Stage ids by difficulty; <see cref="StageIds"/> are the ids StagesById holds; and
+/// <see cref="HeroConditionIds"/> are the ids of each Stage's StartCondition.HeroConditions, by Stage id, a Stage it
+/// doesn't hold having no StartCondition and a null id a condition with no Id, or <see cref="StaticHeroConditionIds"/> when not given. Areas,
 /// regions, difficulties and battle results hold the game's numbers, such as 2 for Dungeon, 206 for DragonsLair, 9 for
 /// None and 1 for Victory.
 /// </summary>
-public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Results, IReadOnlyList<SyntheticArea> Areas, IReadOnlyList<int> StageIds)
+public sealed record SyntheticStageData(
+	IReadOnlyList<SyntheticStageResult> Results,
+	IReadOnlyList<SyntheticArea> Areas,
+	IReadOnlyList<int> StageIds,
+	IReadOnlyDictionary<int, IReadOnlyList<int?>>? HeroConditionIds = null)
 {
 	public const int Story = 1;
 	public const int Dungeon = 2;
@@ -16,6 +22,7 @@ public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Resu
 	public const int AllianceBoss = 4;
 	public const int Fractions = 5;
 	public const int DoomTower = 7;
+	public const int CursedCity = 10;
 
 	public const int Normal = 1;
 	public const int Hard = 2;
@@ -30,8 +37,9 @@ public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Resu
 
 	/// <summary>
 	/// The static data's areas: the campaign's Region1 at Normal and Insane, Dragon's Lair at None and Hard, the Banner
-	/// Lords' crypt at None and Hard, one region each of the Arena and the Clan Boss, and two Doom Tower regions at Normal
-	/// and Hard, each with a floor and a boss floor, and secret room 1 on the first tower's Hard and both towers' Normal.
+	/// Lords' crypt at None and Hard, one region each of the Arena and the Clan Boss, Cursed City's first District and
+	/// its main boss at Normal and Hard, and, last, two Doom Tower regions at Normal and Hard, each with a floor and a boss
+	/// floor, and secret room 1 on the first tower's Hard and both towers' Normal.
 	/// </summary>
 	public static IReadOnlyList<SyntheticArea> StaticAreas { get; } =
 	[
@@ -40,6 +48,11 @@ public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Resu
 		new(Arena, [new(301, new Dictionary<int, IReadOnlyList<int>> { [None] = [3019001] })]),
 		new(AllianceBoss, [new(401, new Dictionary<int, IReadOnlyList<int>> { [None] = [4019001] })]),
 		new(Fractions, [new(501, new Dictionary<int, IReadOnlyList<int>> { [None] = [5019001, 5019002], [Hard] = [5012001] })]),
+		new(CursedCity,
+		[
+			new(1001, new Dictionary<int, IReadOnlyList<int>> { [Normal] = [10011001, 10011002, 10011003], [Hard] = [10012001, 10012007] }),
+			new(1005, new Dictionary<int, IReadOnlyList<int>> { [Normal] = [10051001], [Hard] = [10052001] }),
+		]),
 		new(DoomTower,
 		[
 			new(701, new Dictionary<int, IReadOnlyList<int>> { [Normal] = [7011001, 7011002, 7011010, 7011801], [Hard] = [7012001, 7012010, 7012801] }),
@@ -49,6 +62,14 @@ public sealed record SyntheticStageData(IReadOnlyList<SyntheticStageResult> Resu
 
 	/// <summary>Every Stage the static areas list, as StagesById holds them.</summary>
 	public static IReadOnlyList<int> StaticStageIds { get; } = [.. StaticAreas.SelectMany(area => area.Regions).SelectMany(region => region.StageIdsByDifficulty.Values).SelectMany(ids => ids)];
+
+	/// <summary>Each Cursed City stage's five conditions, 1 to 5; no other Stage has a StartCondition.</summary>
+	public static IReadOnlyDictionary<int, IReadOnlyList<int?>> StaticHeroConditionIds { get; } =
+		StaticAreas.Where(area => area.Id == CursedCity)
+			.SelectMany(area => area.Regions)
+			.SelectMany(region => region.StageIdsByDifficulty.Values)
+			.SelectMany(ids => ids)
+			.ToDictionary(id => id, IReadOnlyList<int?> (_) => [1, 2, 3, 4, 5]);
 
 	/// <summary>
 	/// An Account with results out of id order: Dragon's Lair 3 won, the campaign's first Normal Stage won at 3 stars

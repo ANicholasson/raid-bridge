@@ -14,7 +14,6 @@ namespace RaidBridge.Game.Stages;
 /// </summary>
 internal static class StageReader
 {
-	private const string StageStats = "SharedModel.Meta.Stages.StageStats";
 	private const string AreaTypeId = "SharedModel.Meta.Stages.AreaTypeId";
 
 	/// <summary>The areas the Snapshot writes: the campaign, the dungeons, the event dungeon and Champion Journey among them, and Faction Wars.</summary>
@@ -35,7 +34,7 @@ internal static class StageReader
 		var results = userWrapper
 			.Object("Stages", "Client.Model.Gameplay.Stages.StageWrapper")
 			.Object("StageData", "Client.Model.Gameplay.Stages.Data.UpdatableUserStageData")
-			.Dictionary("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, {StageStats}>")
+			.Dictionary("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, {StageStats.Class}>")
 			.ByInt32Key();
 		if (results.Count == 0)
 		{
@@ -53,7 +52,7 @@ internal static class StageReader
 				continue;
 			}
 
-			written.Add(Named(where, () => Result(place, entry.Object(StageStats))));
+			written.Add(Named(where, () => Result(place, entry.Object(StageStats.Class))));
 		}
 
 		return written;
@@ -63,40 +62,19 @@ internal static class StageReader
 	private static StageResult Result(StagePlace place, ManagedObject stats)
 	{
 		var number = place.CheckedNumber();
-		var passed = stats.Boolean("Passed");
-		var passedAt = stats.NullableDateTime("PassedAt");
-		if (passed.Value != passedAt.Value.HasValue)
-		{
-			throw new GameDataException($"{passed}, but {passedAt.Field} at 0x{passedAt.Address:X} {(passedAt.Value.HasValue ? "has a value" : "has none")}.");
-		}
-
-		if (passedAt.Value is { Kind: DateTimeKind.Local })
-		{
-			throw new GameDataException($"{passedAt.Field} at 0x{passedAt.Address:X} is a local time, where raid-bridge expects one in UTC.");
-		}
-
-		var stars = stats.Int32("Stars").Where(value => value is >= 0 and <= 3, "0 to 3 stars");
-		if (stars > 0 && !passed.Value)
-		{
-			throw new GameDataException($"{passed}, but the Stage has {stars} stars, which only a Stage won has.");
-		}
-
-		var counts = BattleCounts.Of(
-			stats.Dictionary("BattleResults", $"System.Collections.Generic.Dictionary`2<{BattleCounts.BattleResultType}, System.Int32>"),
-			$"{StageStats}.BattleResults at 0x{stats.Address:X}");
+		var result = StageStats.Of(stats);
 		return new(
 			place.Id,
 			place.Area.Name,
 			place.Region.Name,
 			place.Difficulty.Name,
 			number,
-			stars,
-			// The server's times read as Unspecified and those the client set this session as Utc, the same clock (seen live, 2026-11-28).
-			passedAt.Value is { } at ? new DateTimeOffset(System.DateTime.SpecifyKind(at, DateTimeKind.Utc), TimeSpan.Zero) : null,
-			stats.NullableInt32("BestTimeInSeconds").Where(value => value is null or >= 0, "no time, or a time of 0 seconds or more"),
-			stats.NullableInt32("BestTurns").Where(value => value is null or >= 0, "no turns, or 0 turns or more"),
-			counts.Victories,
-			counts.Battles);
+			result.Stars,
+			result.PassedAt,
+			result.BestTimeInSeconds,
+			result.BestTurns,
+			result.Victories,
+			result.Battles);
 	}
 
 	/// <summary>An error reading one Stage's result names the result, as <c>BattleResultsByStageId[1011003]</c>.</summary>

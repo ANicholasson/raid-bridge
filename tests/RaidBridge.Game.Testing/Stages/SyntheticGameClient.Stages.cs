@@ -1,3 +1,4 @@
+using RaidBridge.Game.Testing.CursedCity;
 using RaidBridge.Game.Testing.DoomTower;
 using RaidBridge.Game.Testing.Il2Cpp;
 using RaidBridge.Game.Testing.Stages;
@@ -13,11 +14,12 @@ public sealed partial class SyntheticGameClient
 
 	/// <summary>
 	/// UserWrapper's Stages, whose read-only base class declares the StageData, a UserStageData holding
-	/// BattleResultsByStageId, each Stage's StageStats by its id, and the DoomTowerData; System.DateTime, reached through its TypeInfo slot; and
-	/// the static data's StageData, whose AreasById holds each area's regions, each listing its Stage ids by difficulty,
-	/// and whose StagesById holds each Stage.
+	/// BattleResultsByStageId, each Stage's StageStats by its id, the Cursed City stages' this rotation among them, the
+	/// DoomTowerData and the CursedCityData; System.DateTime, reached through its TypeInfo slot; and the static data's
+	/// StageData, whose AreasById holds each area's regions, each listing its Stage ids by difficulty, and whose StagesById
+	/// holds each Stage, with the ids of its StartCondition's HeroConditions where it has one.
 	/// </summary>
-	private void LayOutTheStages(ulong userWrapperObject, SyntheticStageData stageData, SyntheticDoomTowerData doomTowerData)
+	private void LayOutTheStages(ulong userWrapperObject, SyntheticStageData stageData, SyntheticDoomTowerData doomTowerData, SyntheticCursedCityData cursedCityData)
 	{
 		const string AreaTypeId = $"{StageNamespace}.AreaTypeId";
 		const string RegionTypeId = $"{StageNamespace}.RegionTypeId";
@@ -54,7 +56,8 @@ public sealed partial class SyntheticGameClient
 			systemObject,
 			"System.Object",
 			("BattleResultsByStageId", $"System.Collections.Generic.Dictionary`2<System.Int32, {StageNamespace}.StageStats>", GenericInstanceTypeCode, 0x18),
-			("DoomTowerData", $"{StageNamespace}.UserDoomTowerData", ClassTypeCode, 0x20));
+			("DoomTowerData", $"{StageNamespace}.UserDoomTowerData", ClassTypeCode, 0x20),
+			("CursedCityData", "SharedModel.Meta.CursedCity.User.UserCursedCityData", ClassTypeCode, 0x28));
 		var updatableUserStageData = Declare("Client.Model.Gameplay.Stages.Data", "UpdatableUserStageData", userStageData, $"{StageNamespace}.UserStageData");
 		var stageWrapperReadOnly = Declare(
 			"Client.Model.Gameplay.Stages",
@@ -65,7 +68,7 @@ public sealed partial class SyntheticGameClient
 		var stageWrapper = Declare("Client.Model.Gameplay.Stages", "StageWrapper", stageWrapperReadOnly, "Client.Model.Gameplay.Stages.StageWrapperReadOnly");
 
 		var counts = _runtime.DictionaryType(ValueTypeTypeCode, Int32TypeCode);
-		var results = _runtime.Dictionary(_runtime.DictionaryType(Int32TypeCode, ClassTypeCode), [.. stageData.Results.Select(result =>
+		var results = _runtime.Dictionary(_runtime.DictionaryType(Int32TypeCode, ClassTypeCode), [.. stageData.Results.Concat(cursedCityData.ThisRotation).Select(result =>
 		{
 			var stats = _runtime.Object(stageStats, 0x40);
 			_heap.Bytes(stats + 0x10, [Bool(result.Passed)]);
@@ -91,14 +94,31 @@ public sealed partial class SyntheticGameClient
 
 			return ((ulong)result.Id, stats);
 		})]);
-		var userStageDataObject = _runtime.Object(updatableUserStageData, 0x28);
+		var userStageDataObject = _runtime.Object(updatableUserStageData, 0x30);
+		var cursedCity = LayOutTheCursedCity(cursedCityData);
 		Slot($"{StageNamespace}.UserStageData.BattleResultsByStageId", userStageDataObject + 0x18, results);
-		Slot($"{StageNamespace}.UserStageData.DoomTowerData", userStageDataObject + 0x20, LayOutTheDoomTower(doomTowerData));
+		Slot($"{StageNamespace}.UserStageData.DoomTowerData", userStageDataObject + 0x20, LayOutTheDoomTower(doomTowerData, cursedCity.Rotation));
+		Slot($"{StageNamespace}.UserStageData.CursedCityData", userStageDataObject + 0x28, cursedCity.Account);
 		var stageWrapperObject = _runtime.Object(stageWrapper, 0x18);
 		_heap.Pointer(stageWrapperObject + 0x10, userStageDataObject);
 		Slot("Client.Model.Guard.UserWrapper.Stages", userWrapperObject + 0x80, stageWrapperObject);
 
-		var stage = Declare(StageNamespace, "Stage", systemObject, "System.Object", ("Id", "System.Int32", Int32TypeCode, 0x10));
+		var heroCondition = _runtime.Class(StageNamespace, "StageHeroCondition", systemObject, new SyntheticField("Id", GenericInstanceTypeCode, 0x10, GenericClass: NullableOf(Int32TypeCode, 0x4)));
+		_metadata.Class($"{StageNamespace}.StageHeroCondition", "System.Object", ("Id", "System.Nullable`1<System.Int32>", false));
+		var startCondition = Declare(
+			StageNamespace,
+			"StageStartCondition",
+			systemObject,
+			"System.Object",
+			("HeroConditions", $"System.Collections.Generic.List`1<{StageNamespace}.StageHeroCondition>", GenericInstanceTypeCode, 0x10));
+		var heroConditions = _runtime.ListType(heroCondition, "StageHeroCondition", sizeof(ulong));
+		var stage = Declare(
+			StageNamespace,
+			"Stage",
+			systemObject,
+			"System.Object",
+			("Id", "System.Int32", Int32TypeCode, 0x10),
+			("StartCondition", $"{StageNamespace}.StageStartCondition", ClassTypeCode, 0x18));
 		var region = Declare(
 			StageNamespace,
 			"Region",
@@ -139,8 +159,20 @@ public sealed partial class SyntheticGameClient
 		})]);
 		var stages = _runtime.Dictionary(_runtime.DictionaryType(Int32TypeCode, ClassTypeCode), [.. stageData.StageIds.Select(id =>
 		{
-			var stageObject = _runtime.Object(stage, 0x18);
+			var stageObject = _runtime.Object(stage, 0x20);
 			_heap.Int32(stageObject + 0x10, id);
+			if ((stageData.HeroConditionIds ?? SyntheticStageData.StaticHeroConditionIds).TryGetValue(id, out var conditionIds))
+			{
+				var startConditionObject = _runtime.Object(startCondition, 0x18);
+				_heap.Pointer(startConditionObject + 0x10, _runtime.List(heroConditions, [.. conditionIds.Select(conditionId =>
+				{
+					var conditionObject = _runtime.Object(heroCondition, 0x18);
+					NullableInt32(conditionObject + 0x10, conditionId);
+					return conditionObject;
+				})]));
+				_heap.Pointer(stageObject + 0x18, startConditionObject);
+			}
+
 			return ((ulong)id, stageObject);
 		})]);
 		var staticStageDataObject = _runtime.Object(staticStageData, 0x20);

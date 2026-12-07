@@ -14,9 +14,9 @@ public sealed partial class SyntheticGameClient
 	/// The UserDoomTowerData UserStageData's DoomTowerData refers to, holding StageIndicator, each difficulty's floor by
 	/// Stage id, and BattleResultsByStageId, each floor's battle counts by its id; and the static
 	/// SharedModelManager.DynamicData, reached through its TypeInfo slot, whose StageData's DoomTowerData holds the
-	/// OpenedRegion, a Nullable&lt;RegionTypeId&gt;.
+	/// OpenedRegion, a Nullable&lt;RegionTypeId&gt;, and whose CursedCityData is <paramref name="cursedCityRotation"/>.
 	/// </summary>
-	private ulong LayOutTheDoomTower(SyntheticDoomTowerData doomTowerData)
+	private ulong LayOutTheDoomTower(SyntheticDoomTowerData doomTowerData, ulong cursedCityRotation)
 	{
 		const string StageNamespace = "SharedModel.Meta.Stages";
 		const string DifficultyId = $"{StageNamespace}.DifficultyId";
@@ -55,7 +55,8 @@ public sealed partial class SyntheticGameClient
 			"DynamicStageData",
 			systemObject,
 			"System.Object",
-			("DoomTowerData", $"{StageNamespace}.Entities.DoomTowerData", ClassTypeCode, 0x10));
+			("DoomTowerData", $"{StageNamespace}.Entities.DoomTowerData", ClassTypeCode, 0x10),
+			("CursedCityData", $"{StageNamespace}.Entities.CursedCityData", ClassTypeCode, 0x18));
 		var dynamicData = Declare("SharedModel.Meta", "DynamicData", systemObject, "System.Object", ("StageData", $"{StageNamespace}.DynamicStageData", ClassTypeCode, 0x10));
 		var manager = _runtime.Class("SharedModel", "SharedModelManager", systemObject, new SyntheticField("DynamicData", ClassTypeCode, 0x10, IsStatic: true));
 		_metadata.Class(SharedModelManager, "System.Object", ("DynamicData", "SharedModel.Meta.DynamicData", true));
@@ -73,8 +74,9 @@ public sealed partial class SyntheticGameClient
 				_heap.Int32(doomTowerObject + 0x14, opened);
 			}
 
-			var dynamicStageDataObject = _runtime.Object(dynamicStageData, 0x18);
+			var dynamicStageDataObject = _runtime.Object(dynamicStageData, 0x20);
 			_heap.Pointer(dynamicStageDataObject + 0x10, doomTowerObject);
+			_heap.Pointer(dynamicStageDataObject + 0x18, cursedCityRotation);
 			dynamicDataObject = _runtime.Object(dynamicData, 0x18);
 			_heap.Pointer(dynamicDataObject + 0x10, dynamicStageDataObject);
 		}

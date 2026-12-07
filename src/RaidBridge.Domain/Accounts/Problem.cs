@@ -20,4 +20,5 @@ public enum OptionalSection
 	Missions,
 	Stages,
 	DoomTower,
+	CursedCity,
 }

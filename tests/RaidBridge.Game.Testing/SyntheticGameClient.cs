@@ -8,6 +8,7 @@ using RaidBridge.Game.Testing.Accounts;
 using RaidBridge.Game.Testing.Arena;
 using RaidBridge.Game.Testing.Artifacts;
 using RaidBridge.Game.Testing.Champions;
+using RaidBridge.Game.Testing.CursedCity;
 using RaidBridge.Game.Testing.DoomTower;
 using RaidBridge.Game.Testing.FactionGuardians;
 using RaidBridge.Game.Testing.GreatHall;
@@ -27,7 +28,7 @@ namespace RaidBridge.Game.Testing;
 /// the heroes of a <see cref="SyntheticHeroData"/>, the Artifacts of a <see cref="SyntheticArtifactData"/>, the Relics
 /// of a <see cref="SyntheticRelicData"/>, the Resources, Shards and Items of a <see cref="SyntheticResourceData"/>, the Great Hall of a
 /// <see cref="SyntheticGreatHallData"/> with its Area Bonuses, the Faction Guardians of a <see cref="SyntheticGuardianData"/>, the Classic,
-/// Tag and Live Arena of a <see cref="SyntheticArenaData"/>, the quests of a <see cref="SyntheticMissionData"/> and the Stage results of a <see cref="SyntheticStageData"/> and the Doom Tower of a <see cref="SyntheticDoomTowerData"/> among them, and a matching description of its metadata. Every id
+/// Tag and Live Arena of a <see cref="SyntheticArenaData"/>, the quests of a <see cref="SyntheticMissionData"/> and the Stage results of a <see cref="SyntheticStageData"/>, the Doom Tower of a <see cref="SyntheticDoomTowerData"/> and Cursed City of a <see cref="SyntheticCursedCityData"/> among them, and a matching description of its metadata. Every id
 /// and name is synthetic (spec #20). The methods that break it stand for what a game update or a bad read can do.
 /// Each feature's layout, and the methods that break it, are in a partial file in that feature's folder.
 /// </summary>
@@ -75,7 +76,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticArenaData arenaData,
 		SyntheticMissionData missionData,
 		SyntheticStageData stageData,
-		SyntheticDoomTowerData doomTowerData)
+		SyntheticDoomTowerData doomTowerData,
+		SyntheticCursedCityData cursedCityData)
 	{
 		Directory = System.IO.Directory.CreateTempSubdirectory("raid-bridge-client-").FullName;
 		var gameAssembly = WriteInstallFolder(Directory, ThisBuild);
@@ -84,7 +86,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		_heap = new SyntheticHeap(Memory, 0x2_0000_0000, 0x40000);
 		_runtime = new SyntheticRuntime(_heap);
 		_metadata = new SyntheticMetadata(new GameVersions(39, unityVersion));
-		LayOutTheAccount(userId, userIdOnUser, heroData, artifactData, relicData, resourceData, accountData, greatHallData, guardianData, arenaData, missionData, stageData, doomTowerData);
+		LayOutTheAccount(userId, userIdOnUser, heroData, artifactData, relicData, resourceData, accountData, greatHallData, guardianData, arenaData, missionData, stageData, doomTowerData, cursedCityData);
 	}
 
 	/// <summary>The install folder, holding GameAssembly.dll and the other files the reader looks for.</summary>
@@ -111,7 +113,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticArenaData? arenaData = null,
 		SyntheticMissionData? missionData = null,
 		SyntheticStageData? stageData = null,
-		SyntheticDoomTowerData? doomTowerData = null) =>
+		SyntheticDoomTowerData? doomTowerData = null,
+		SyntheticCursedCityData? cursedCityData = null) =>
 		new(
 			userId,
 			userIdOnUser,
@@ -126,7 +129,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 			arenaData ?? SyntheticArenaData.Default,
 			missionData ?? SyntheticMissionData.Default,
 			stageData ?? SyntheticStageData.Default,
-			doomTowerData ?? SyntheticDoomTowerData.Default);
+			doomTowerData ?? SyntheticDoomTowerData.Default,
+			cursedCityData ?? SyntheticCursedCityData.Default);
 
 	/// <summary>The reader over this Game client, as the command line makes it, with this game's metadata in place of the parsed files.</summary>
 	public ISnapshotSource Source(string? gameDirectory = null) =>
@@ -304,7 +308,8 @@ public sealed partial class SyntheticGameClient : IDisposable
 		SyntheticArenaData arenaData,
 		SyntheticMissionData missionData,
 		SyntheticStageData stageData,
-		SyntheticDoomTowerData doomTowerData)
+		SyntheticDoomTowerData doomTowerData,
+		SyntheticCursedCityData cursedCityData)
 	{
 		// The loader moved the image from the base it prefers and wrote the new one into its headers.
 		_image.Bytes(ImageBase, GameAssemblyHeaders(ImageBase, ThisBuild));
@@ -385,7 +390,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 		LayOutTheArena(userWrapperObject, arenaData);
 		LayOutTheRelics(userWrapperObject, relicData);
 		LayOutTheMissions(userWrapperObject, missionData);
-		LayOutTheStages(userWrapperObject, stageData, doomTowerData);
+		LayOutTheStages(userWrapperObject, stageData, doomTowerData, cursedCityData);
 	}
 
 	/// <summary>The class library's classes the reader looks into, and the game's enums, as the metadata declares them.</summary>
@@ -451,7 +456,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 			"SharedModel.Meta.Quests.RecommendedQuestGroupId",
 			("Undefined", 0), ("Group1", 1), ("Group2", 2), ("Group3", 3), ("Group4", 4), ("Group5", 5), ("Group6", 6), ("Group7", 7));
 		_metadata.Enum("SharedModel.Meta.Quests.RecommendedQuestSectionId", ("Undefined", 0), ("ArbiterSection", 1), ("RamantuSection", 2));
-		_metadata.Enum("SharedModel.Meta.Stages.AreaTypeId", ("Unknown", 0), ("Story", 1), ("Dungeon", 2), ("Arena", 3), ("AllianceBoss", 4), ("Fractions", 5), ("DoomTower", 7));
+		_metadata.Enum("SharedModel.Meta.Stages.AreaTypeId", ("Unknown", 0), ("Story", 1), ("Dungeon", 2), ("Arena", 3), ("AllianceBoss", 4), ("Fractions", 5), ("DoomTower", 7), ("CursedCity", 10));
 		_metadata.Enum("SharedModel.Meta.Stages.DifficultyId", ("Normal", 1), ("Hard", 2), ("Brutal", 3), ("Insane", 4), ("None", 9));
 		_metadata.Enum("SharedModel.Battle.Core.Result.BattleResultType", ("Victory", 1), ("Defeat", 2), ("Draw", 3));
 		_metadata.Enum(
@@ -459,7 +464,7 @@ public sealed partial class SyntheticGameClient : IDisposable
 			("GeneralPve", 1), ("Pvp", 2), ("Hydra", 3), ("Fractions", 4), ("DoomTower", 5), ("Chimera", 6), ("CooperationEventWorldBoss", 7), ("Siege", 8), ("IronTwins", 9), ("PotionKeeps", 10), ("ArtifactAscendAndMasteries", 11), ("EventDungeon", 12), ("ArtifactDungeons", 13));
 		_metadata.Enum(
 			"SharedModel.Meta.Stages.RegionTypeId",
-			("InDevelopment", -1), ("Region1", 101), ("Region6", 106), ("DragonsLair", 206), ("Arena", 301), ("AllianceBoss", 401), ("Fraction_BannerLords", 501), ("Arena3x3", 601), ("DoomTower1", 701), ("DoomTower2", 702), ("DoomTower3", 703));
+			("InDevelopment", -1), ("Region1", 101), ("Region6", 106), ("DragonsLair", 206), ("Arena", 301), ("AllianceBoss", 401), ("Fraction_BannerLords", 501), ("Arena3x3", 601), ("DoomTower1", 701), ("DoomTower2", 702), ("DoomTower3", 703), ("CursedCityDistrict1", 1001), ("CursedCityMainBoss", 1005));
 	}
 
 	/// <summary>
